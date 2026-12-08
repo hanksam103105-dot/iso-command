@@ -1133,6 +1133,8 @@
             <button type="button" class="chip" data-sketch-tool="rect" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('rect')">矩形框</button>
             <button type="button" class="chip" data-sketch-tool="circle" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('circle')">圓形圈</button>
             <button type="button" class="chip" data-sketch-tool="dashedRect" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('dashedRect')">警戒區</button>
+            <button type="button" class="chip" data-sketch-tool="polygon" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('polygon')">⬠ 多邊形</button>
+            <button type="button" class="chip" data-sketch-tool="hose" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('hose')">〰 水線</button>
             <button type="button" class="chip" data-sketch-tool="arrow" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('arrow')">箭頭</button>
             <button type="button" class="chip" data-sketch-tool="select" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('select')">選取移動</button>
             <button type="button" class="chip" data-sketch-tool="eraser" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('eraser')">橡皮擦</button>
@@ -1171,7 +1173,7 @@
               <button type="button" class="chip" data-sketch-icon="RIT" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('RIT')">🛡 RIT待命</button>
               <button type="button" class="chip" data-sketch-icon="休息區" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('休息區')">✚ 休息區</button>
               <button type="button" class="chip" data-sketch-icon="受困點" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('受困點')">⚠ 受困點</button>
-              <button type="button" class="chip" data-sketch-icon="水線" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('水線')">〰 水線</button>
+              <button type="button" class="chip" data-sketch-tool="hose" style="min-height:36px; padding:5px 10px;" onclick="setSketchTool('hose')">〰 水線(兩點)</button>
               <button type="button" class="chip" data-sketch-icon="風向" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('風向')">➤ 風向</button>
               <button type="button" class="chip" data-sketch-icon="危害物" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('危害物')">⚡ 危害物</button>
               <button type="button" class="chip" data-sketch-icon="1面" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('1面')">1面</button>
@@ -1181,13 +1183,27 @@
             </div>
           </div>
 
-          <!-- Selected ICON Inline Editor -->
+          <!-- Active Polygon / 2-Point Hose Helper Bar -->
+          <div class="sketch-icon-actions" id="sketch-poly-actions">
+            <span class="field-label" id="sketch-poly-status" style="color:var(--on-primary-container);">點對點繪製中</span>
+            <button type="button" class="btn btn-positive btn-sm" id="btn-poly-finish" onclick="finishSketchPolygon()">✓ 完成閉合</button>
+            <button type="button" class="btn btn-sm" id="btn-poly-undo" onclick="undoSketchPolygonPoint()">↶ 退回一點</button>
+            <button type="button" class="chip" id="btn-poly-dashed" style="min-height:36px; padding:4px 10px;" onclick="toggleSketchPolygonDashed()">虛線外框</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="cancelSketchPolygon()">✕ 取消</button>
+          </div>
+
+          <!-- Selected ICON / Shape Inline Editor -->
           <div class="sketch-icon-actions" id="sketch-icon-actions">
-            <span class="field-label" style="color:var(--on-primary-container);">已選取圖示：</span>
-            <input type="text" id="sketch-icon-label-input" placeholder="標註文字 (例：西屯11)" style="width:170px; min-height:36px;" oninput="updateSelectedIconLabel(this.value)">
-            <button type="button" class="btn btn-sm" onclick="resizeSelectedIcon(1.15)">放大</button>
-            <button type="button" class="btn btn-sm" onclick="resizeSelectedIcon(0.87)">縮小</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelectedIcon()">刪除此圖示</button>
+            <span class="field-label" id="sketch-sel-title" style="color:var(--on-primary-container);">已選取：</span>
+            <input type="text" id="sketch-icon-label-input" placeholder="標註文字 (例：西屯11)" style="width:155px; min-height:36px;" oninput="updateSelectedIconLabel(this.value)">
+            <button type="button" class="btn btn-sm" id="btn-rot-ccw" onclick="rotateSelectedObject(-15)">↺ -15°</button>
+            <button type="button" class="btn btn-sm" id="btn-rot-cw" onclick="rotateSelectedObject(15)">↻ +15°</button>
+            <button type="button" class="btn btn-sm" id="btn-sync-wind" onclick="syncSelectedWindIcon()">🧭 同步氣象風向</button>
+            <button type="button" class="btn btn-sm" id="btn-icon-grow" onclick="resizeSelectedIcon(1.15)">放大</button>
+            <button type="button" class="btn btn-sm" id="btn-icon-shrink" onclick="resizeSelectedIcon(0.87)">縮小</button>
+            <span class="status-pill" id="sketch-shape-metric" style="display:none;"></span>
+            <button type="button" class="btn btn-positive btn-sm" id="btn-apply-area" style="display:none;" onclick="applySelectedAreaToBriefing()">帶入簡報面積</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelectedObject()">刪除</button>
           </div>
 
           <div class="sketch-stage" id="sketch-stage">
@@ -1757,6 +1773,7 @@
           weather: '',
           temp: '',
           windDir: '',
+          windDeg: null,
           windForce: '',
           hazards: [],
           hazardsOther: '',
@@ -1823,7 +1840,9 @@
       if (saved.briefing && typeof saved.briefing === 'object') {
         Object.keys(out.briefing).forEach(function (k) {
           const v = saved.briefing[k];
-          if (Array.isArray(out.briefing[k])) {
+          if (k === 'windDeg') {
+            out.briefing.windDeg = (typeof v === 'number' && !Number.isNaN(v)) ? v : null;
+          } else if (Array.isArray(out.briefing[k])) {
             out.briefing[k] = Array.isArray(v) ? v.slice() : [];
           } else if (v !== undefined && v !== null) {
             out.briefing[k] = String(v);
@@ -2287,6 +2306,10 @@
         const sa = document.getElementById('sketch-address');
         if (sa && sa.value !== val) sa.value = val;
       }
+      if (key === 'windDir') {
+        const parsed = parseWindDegFromText(val);
+        appState.briefing.windDeg = parsed;
+      }
       if (key === 'radioMayday' && val && !appState.mayday.ritChannel) {
         appState.mayday.ritChannel = val;
         const ritCh = document.getElementById('rit-radio-ch');
@@ -2402,6 +2425,31 @@
       return COMPASS_16[idx];
     }
 
+    function parseWindDegFromText(text) {
+      const s = String(text || '').trim();
+      if (!s) return null;
+      const dirs = [
+        ['北北東', 22.5], ['東北東', 67.5], ['東南東', 112.5], ['南南東', 157.5],
+        ['南南西', 202.5], ['西南西', 247.5], ['西北西', 292.5], ['北北西', 337.5],
+        ['東北', 45], ['東南', 135], ['西南', 225], ['西北', 315],
+        ['北', 0], ['東', 90], ['南', 180], ['西', 270]
+      ];
+      for (let i = 0; i < dirs.length; i++) {
+        if (s.includes(dirs[i][0])) return dirs[i][1];
+      }
+      return null;
+    }
+
+    function getWindBlowArrowDeg() {
+      let fromDeg = typeof appState.briefing.windDeg === 'number' ? appState.briefing.windDeg : null;
+      if (fromDeg === null) {
+        fromDeg = parseWindDegFromText(appState.briefing.windDir);
+      }
+      if (fromDeg === null) return null;
+      // 氣象風向為「風的來向」，火場箭頭需指向「風/煙吹去的方向」(+180°)
+      return (fromDeg + 180) % 360;
+    }
+
     function speedToWindForce(ms) {
       if (ms >= 8.0) return '強';
       if (ms >= 3.4) return '中';
@@ -2511,12 +2559,14 @@
         const we = best.WeatherElement || {};
         const windMs = Math.max(0, parseFloat(we.WindSpeed) || 0);
         const windDeg = parseFloat(we.WindDirection);
-        const dirText = (!Number.isNaN(windDeg) && windDeg >= 0) ? degToCompass(windDeg) : '不定風';
+        const validDeg = (!Number.isNaN(windDeg) && windDeg >= 0) ? windDeg : null;
+        const dirText = validDeg !== null ? degToCompass(validDeg) : '不定風';
         return {
           stationName: best.StationName || 'CWA測站',
           cond: (we.Weather && we.Weather !== '-99') ? we.Weather : '晴時多雲',
           temp: `${Math.round((parseFloat(we.AirTemperature) || 0) * 10) / 10}℃`,
           dir: `${dirText} (${windMs.toFixed(1)} m/s)`,
+          windDeg: validDeg,
           force: speedToWindForce(windMs)
         };
       } finally {
@@ -2535,10 +2585,13 @@
         const cur = data && data.current;
         if (!cur) throw new Error('Empty payload');
         const windMs = Number(cur.wind_speed_10m) || 0;
+        const windDeg = Number(cur.wind_direction_10m);
+        const validDeg = Number.isFinite(windDeg) ? windDeg : null;
         return {
           cond: mapWmoWeather(cur.weather_code),
           temp: `${Math.round(cur.temperature_2m * 10) / 10}℃`,
-          dir: `${degToCompass(Number(cur.wind_direction_10m) || 0)} (${windMs.toFixed(1)} m/s)`,
+          dir: `${degToCompass(validDeg || 0)} (${windMs.toFixed(1)} m/s)`,
+          windDeg: validDeg,
           force: speedToWindForce(windMs)
         };
       } finally {
@@ -2601,6 +2654,7 @@
         appState.briefing.weather = result.cond;
         appState.briefing.temp = result.temp;
         appState.briefing.windDir = result.dir;
+        appState.briefing.windDeg = typeof result.windDeg === 'number' ? result.windDeg : parseWindDegFromText(result.dir);
         appState.briefing.windForce = result.force;
 
         const wc = document.getElementById('weather-cond');
@@ -3814,6 +3868,9 @@
     let sketchWidth = 5;
     let sketchPendingIcon = '';
     let sketchSelectedIconIdx = -1;
+    let sketchSelectedShapeIdx = -1;
+    let sketchActivePolygon = null;
+    let sketchPendingHoseStart = null;
     let sketchUndoStack = [];
     let sketchRedoStack = [];
 
@@ -4032,9 +4089,7 @@
       return `rgba(${r},${g},${b},${alpha})`;
     }
 
-    function drawVectorShape(ctx, sh, w, h) {
-      const x1 = sh.x1 * w, y1 = sh.y1 * h;
-      const x2 = sh.x2 * w, y2 = sh.y2 * h;
+    function drawVectorShape(ctx, sh, w, h, isSelected) {
       ctx.save();
       ctx.strokeStyle = sh.color || '#e53935';
       ctx.lineWidth = sh.width || 4;
@@ -4042,20 +4097,154 @@
       ctx.lineJoin = 'round';
 
       if (sh.type === 'rect' || sh.type === 'dashedRect') {
-        const rx = Math.min(x1, x2), ry = Math.min(y1, y2);
-        const rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
+        const rx = Math.min(sh.x1, sh.x2) * w;
+        const ry = Math.min(sh.y1, sh.y2) * h;
+        const rw = Math.abs(sh.x2 - sh.x1) * w;
+        const rh = Math.abs(sh.y2 - sh.y1) * h;
+        const cx = rx + rw / 2;
+        const cy = ry + rh / 2;
+        const rad = ((sh.rotation || 0) * Math.PI) / 180;
+        ctx.translate(cx, cy);
+        ctx.rotate(rad);
         ctx.fillStyle = hexToRgba(sh.color, 0.16);
         if (sh.type === 'dashedRect') ctx.setLineDash([12, 8]);
-        ctx.fillRect(rx, ry, rw, rh);
-        ctx.strokeRect(rx, ry, rw, rh);
+        ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
+        ctx.strokeRect(-rw / 2, -rh / 2, rw, rh);
+        if (isSelected) {
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#63c7d6';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(-rw / 2 - 5, -rh / 2 - 5, rw + 10, rh + 10);
+          ctx.setLineDash([]);
+          const handleY = -rh / 2 - 26;
+          ctx.beginPath();
+          ctx.moveTo(0, -rh / 2 - 5);
+          ctx.lineTo(0, handleY);
+          ctx.stroke();
+          ctx.fillStyle = '#1565c0';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, handleY, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       } else if (sh.type === 'circle') {
+        const x1 = sh.x1 * w, y1 = sh.y1 * h;
+        const x2 = sh.x2 * w, y2 = sh.y2 * h;
         const radius = Math.hypot(x2 - x1, y2 - y1);
         ctx.fillStyle = hexToRgba(sh.color, 0.14);
         ctx.beginPath();
         ctx.arc(x1, y1, radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        if (isSelected) {
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = '#63c7d6';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.arc(x1, y1, radius + 5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (sh.type === 'polygon') {
+        const pts = sh.pts || [];
+        if (pts.length >= 2) {
+          ctx.fillStyle = hexToRgba(sh.color, 0.16);
+          if (sh.dashed) ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
+          for (let i = 1; i < pts.length; i++) {
+            ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          if (isSelected) {
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = '#63c7d6';
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
+            ctx.setLineDash([]);
+            pts.forEach(function (pt) {
+              ctx.fillStyle = '#1565c0';
+              ctx.beginPath();
+              ctx.arc(pt[0] * w, pt[1] * h, 5, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          }
+        }
+      } else if (sh.type === 'hose') {
+        const x1 = sh.x1 * w, y1 = sh.y1 * h;
+        const x2 = sh.x2 * w, y2 = sh.y2 * h;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        const hoseW = Math.max(6, (sh.width || 5) + 2);
+        const head = Math.max(15, hoseW * 2.2);
+        ctx.strokeStyle = sh.color || '#1565c0';
+        ctx.lineWidth = hoseW;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        // 水線內層白色虛線條紋
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(2, hoseW * 0.35);
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // 起點接頭圓點 + 終點瞄子箭頭
+        ctx.fillStyle = sh.color || '#1565c0';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x1, y1, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(angle - Math.PI / 6), y2 - head * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - head * Math.cos(angle + Math.PI / 6), y2 - head * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fillStyle = sh.color || '#1565c0';
+        ctx.fill();
+
+        const lenPx = Math.hypot(x2 - x1, y2 - y1);
+        if (lenPx > 28) {
+          const mpp = getMetersPerPixel(appState.sketch.lat, appState.sketch.zoom);
+          const lenM = Math.round(lenPx * mpp);
+          const lbl = `水線 ${lenM}m`;
+          const mx = (x1 + x2) / 2;
+          const my = (y1 + y2) / 2;
+          ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          const tw = ctx.measureText(lbl).width;
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.fillRect(mx - tw / 2 - 5, my - 11, tw + 10, 20);
+          ctx.strokeStyle = sh.color || '#1565c0';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(mx - tw / 2 - 5, my - 11, tw + 10, 20);
+          ctx.fillStyle = '#111111';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(lbl, mx, my - 1);
+        }
+        if (isSelected) {
+          ctx.strokeStyle = '#63c7d6';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc(x1, y1, 12, 0, Math.PI * 2);
+          ctx.moveTo(x2 + 12, y2);
+          ctx.arc(x2, y2, 12, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       } else if (sh.type === 'arrow') {
+        const x1 = sh.x1 * w, y1 = sh.y1 * h;
+        const x2 = sh.x2 * w, y2 = sh.y2 * h;
         const angle = Math.atan2(y2 - y1, x2 - x1);
         const head = Math.max(14, (sh.width || 4) * 3.2);
         ctx.beginPath();
@@ -4069,7 +4258,49 @@
         ctx.closePath();
         ctx.fillStyle = sh.color || '#e53935';
         ctx.fill();
+        if (isSelected) {
+          ctx.strokeStyle = '#63c7d6';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.arc((x1 + x2) / 2, (y1 + y2) / 2, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
+      ctx.restore();
+    }
+
+    function drawActivePolygonPreview(ctx, poly, w, h) {
+      if (!poly || !poly.pts || poly.pts.length === 0) return;
+      ctx.save();
+      ctx.strokeStyle = sketchColor;
+      ctx.lineWidth = sketchWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      if (poly.dashed) ctx.setLineDash([12, 8]);
+
+      ctx.beginPath();
+      ctx.moveTo(poly.pts[0][0] * w, poly.pts[0][1] * h);
+      for (let i = 1; i < poly.pts.length; i++) {
+        ctx.lineTo(poly.pts[i][0] * w, poly.pts[i][1] * h);
+      }
+      if (poly.pts.length >= 3) {
+        ctx.closePath();
+        ctx.fillStyle = hexToRgba(sketchColor, 0.14);
+        ctx.fill();
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      poly.pts.forEach(function (pt, idx) {
+        ctx.fillStyle = idx === 0 && poly.pts.length >= 3 ? '#2e7d32' : sketchColor;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pt[0] * w, pt[1] * h, idx === 0 && poly.pts.length >= 3 ? 10 : 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
       ctx.restore();
     }
 
@@ -4124,6 +4355,7 @@
       const y = ic.y * h;
       const sc = ic.scale || 1;
       const r = 18 * sc;
+      const rotRad = ((ic.rotation || 0) * Math.PI) / 180;
       const spec = ICON_BADGE_MAP[ic.type] || { glyph: ic.type.slice(0, 2), bg: '#111111', shape: 'circle' };
       const fill = ic.color || spec.bg;
       const fg = spec.fg || '#ffffff';
@@ -4132,52 +4364,103 @@
       ctx.translate(x, y);
 
       if (isSelected) {
+        ctx.save();
+        ctx.rotate(rotRad);
         ctx.strokeStyle = '#63c7d6';
         ctx.lineWidth = 3;
         ctx.setLineDash([5, 4]);
-        ctx.strokeRect(-r - 6, -r - 6, (r + 6) * 2, (r + 6) * 2);
+        const boxR = ic.type === '風向' ? r * 1.65 : r + 6;
+        ctx.strokeRect(-boxR, -boxR, boxR * 2, boxR * 2);
         ctx.setLineDash([]);
+        const handleY = -boxR - 22;
+        ctx.beginPath();
+        ctx.moveTo(0, -boxR);
+        ctx.lineTo(0, handleY);
+        ctx.stroke();
+        ctx.fillStyle = '#1565c0';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, handleY, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
 
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      if (spec.shape === 'rect') {
-        ctx.roundRect ? ctx.roundRect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7, 5) : ctx.rect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7);
-      } else if (spec.shape === 'diamond') {
-        ctx.moveTo(0, -r * 1.15);
-        ctx.lineTo(r * 1.15, 0);
-        ctx.lineTo(0, r * 1.15);
-        ctx.lineTo(-r * 1.15, 0);
+      ctx.save();
+      ctx.rotate(rotRad);
+      if (ic.type === '風向') {
+        const len = r * 1.55;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 7 * sc;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, len);
+        ctx.lineTo(0, -len * 0.55);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#1565c0';
+        ctx.lineWidth = 4.5 * sc;
+        ctx.beginPath();
+        ctx.moveTo(0, len);
+        ctx.lineTo(0, -len * 0.55);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1565c0';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -len * 1.08);
+        ctx.lineTo(13 * sc, -len * 0.25);
+        ctx.lineTo(0, -len * 0.45);
+        ctx.lineTo(-13 * sc, -len * 0.25);
         ctx.closePath();
-      } else if (spec.shape === 'triangle') {
-        ctx.moveTo(0, -r * 1.1);
-        ctx.lineTo(r * 1.05, r * 0.9);
-        ctx.lineTo(-r * 1.05, r * 0.9);
-        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       } else {
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-      }
-      ctx.fill();
-      ctx.stroke();
+        ctx.fillStyle = fill;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        if (spec.shape === 'rect') {
+          ctx.roundRect ? ctx.roundRect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7, 5) : ctx.rect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7);
+        } else if (spec.shape === 'diamond') {
+          ctx.moveTo(0, -r * 1.15);
+          ctx.lineTo(r * 1.15, 0);
+          ctx.lineTo(0, r * 1.15);
+          ctx.lineTo(-r * 1.15, 0);
+          ctx.closePath();
+        } else if (spec.shape === 'triangle') {
+          ctx.moveTo(0, -r * 1.1);
+          ctx.lineTo(r * 1.05, r * 0.9);
+          ctx.lineTo(-r * 1.05, r * 0.9);
+          ctx.closePath();
+        } else {
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        ctx.stroke();
 
-      ctx.fillStyle = fg;
-      ctx.font = `bold ${Math.round(13 * sc)}px "Noto Sans TC", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(spec.glyph, 0, spec.shape === 'triangle' ? 4 : 1);
+        ctx.fillStyle = fg;
+        ctx.font = `bold ${Math.round(13 * sc)}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(spec.glyph, 0, spec.shape === 'triangle' ? 4 : 1);
+      }
+      ctx.restore();
 
       const labelText = ic.label || ic.type;
       ctx.font = `bold ${Math.round(12 * sc)}px "Noto Sans TC", sans-serif`;
       const tw = ctx.measureText(labelText).width;
-      const boxY = r + 5;
+      const boxY = (ic.type === '風向' ? r * 1.65 : r) + 5;
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.fillRect(-tw / 2 - 5, boxY, tw + 10, 17 * sc);
       ctx.strokeStyle = '#222222';
       ctx.lineWidth = 1;
       ctx.strokeRect(-tw / 2 - 5, boxY, tw + 10, 17 * sc);
       ctx.fillStyle = '#111111';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
       ctx.fillText(labelText, 0, boxY + 9 * sc);
 
       ctx.restore();
@@ -4272,8 +4555,22 @@
       drawBackgroundLayer(sketchCtx, w, h);
 
       const sk = appState.sketch;
-      (sk.shapes || []).forEach(function (sh) { drawVectorShape(sketchCtx, sh, w, h); });
-      if (sketchPreviewShape) drawVectorShape(sketchCtx, sketchPreviewShape, w, h);
+      (sk.shapes || []).forEach(function (sh, idx) {
+        drawVectorShape(sketchCtx, sh, w, h, sketchTool === 'select' && idx === sketchSelectedShapeIdx);
+      });
+      if (sketchPreviewShape) drawVectorShape(sketchCtx, sketchPreviewShape, w, h, false);
+      if (sketchActivePolygon) drawActivePolygonPreview(sketchCtx, sketchActivePolygon, w, h);
+      if (sketchPendingHoseStart) {
+        sketchCtx.save();
+        sketchCtx.fillStyle = sketchColor;
+        sketchCtx.strokeStyle = '#ffffff';
+        sketchCtx.lineWidth = 2.5;
+        sketchCtx.beginPath();
+        sketchCtx.arc(sketchPendingHoseStart[0] * w, sketchPendingHoseStart[1] * h, 8, 0, Math.PI * 2);
+        sketchCtx.fill();
+        sketchCtx.stroke();
+        sketchCtx.restore();
+      }
 
       (sk.strokes || []).forEach(function (st) { drawVectorStroke(sketchCtx, st, w, h); });
       if (sketchCurrentStroke) drawVectorStroke(sketchCtx, sketchCurrentStroke, w, h);
@@ -4314,6 +4611,46 @@
       } catch (e) {}
     }
 
+    function computeShapeMetric(sh, w, h) {
+      const mpp = getMetersPerPixel(appState.sketch.lat, appState.sketch.zoom);
+      if (!sh) return null;
+      if (sh.type === 'rect' || sh.type === 'dashedRect') {
+        const wM = Math.abs(sh.x2 - sh.x1) * w * mpp;
+        const hM = Math.abs(sh.y2 - sh.y1) * h * mpp;
+        const sqm = Math.round(wM * hM * 10) / 10;
+        const ping = Math.round(sqm * 0.3025 * 10) / 10;
+        return { kind: 'area', sqm: sqm, ping: ping, text: `${Math.round(wM)}m × ${Math.round(hM)}m = ${sqm} ㎡ (${ping} 坪)` };
+      }
+      if (sh.type === 'circle') {
+        const rM = Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h) * mpp;
+        const sqm = Math.round(Math.PI * rM * rM * 10) / 10;
+        const ping = Math.round(sqm * 0.3025 * 10) / 10;
+        return { kind: 'area', sqm: sqm, ping: ping, text: `半徑 ${Math.round(rM * 10) / 10}m · 面積 ${sqm} ㎡ (${ping} 坪)` };
+      }
+      if (sh.type === 'polygon' && sh.pts && sh.pts.length >= 3) {
+        let sum = 0;
+        for (let i = 0; i < sh.pts.length; i++) {
+          const a = sh.pts[i];
+          const b = sh.pts[(i + 1) % sh.pts.length];
+          sum += (a[0] * w * mpp) * (b[1] * h * mpp) - (b[0] * w * mpp) * (a[1] * h * mpp);
+        }
+        const sqm = Math.round(Math.abs(sum / 2) * 10) / 10;
+        const ping = Math.round(sqm * 0.3025 * 10) / 10;
+        return { kind: 'area', sqm: sqm, ping: ping, text: `面積約 ${sqm} ㎡ (${ping} 坪)` };
+      }
+      if (sh.type === 'hose' || sh.type === 'arrow') {
+        const lenM = Math.round(Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h) * mpp * 10) / 10;
+        return { kind: 'len', lenM: lenM, text: `長度約 ${lenM} 公尺` };
+      }
+      return null;
+    }
+
+    function getCanvasLogicalSize() {
+      if (!sketchCanvas) return { w: 800, h: 520 };
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      return { w: (sketchCanvas.width / dpr) || 800, h: (sketchCanvas.height / dpr) || 520 };
+    }
+
     function updateSketchUiControls() {
       const sk = appState.sketch;
       const pill = document.getElementById('sketch-mode-pill');
@@ -4339,11 +4676,79 @@
       document.querySelectorAll('[data-sketch-icon]').forEach(function (el) {
         el.classList.toggle('selected', sketchTool === 'icon' && el.dataset.sketchIcon === sketchPendingIcon);
       });
+
+      // 多邊形 / 兩點水線繪製引導列
+      const polyBar = document.getElementById('sketch-poly-actions');
+      const polyStatus = document.getElementById('sketch-poly-status');
+      const btnPolyFinish = document.getElementById('btn-poly-finish');
+      const btnPolyUndo = document.getElementById('btn-poly-undo');
+      const btnPolyDashed = document.getElementById('btn-poly-dashed');
+      if (polyBar) {
+        const showPoly = Boolean(sketchActivePolygon && sketchTool === 'polygon');
+        const showHose = Boolean(sketchPendingHoseStart && sketchTool === 'hose');
+        polyBar.classList.toggle('open', showPoly || showHose);
+        if (showPoly && polyStatus) {
+          const sz = getCanvasLogicalSize();
+          const m = computeShapeMetric({ type: 'polygon', pts: sketchActivePolygon.pts }, sz.w, sz.h);
+          polyStatus.textContent = `多邊形：已點 ${sketchActivePolygon.pts.length} 點${m ? ` · ${m.text}` : '（點第 1 點或按完成閉合）'}`;
+          if (btnPolyFinish) btnPolyFinish.style.display = sketchActivePolygon.pts.length >= 3 ? '' : 'none';
+          if (btnPolyUndo) btnPolyUndo.style.display = '';
+          if (btnPolyDashed) {
+            btnPolyDashed.style.display = '';
+            btnPolyDashed.classList.toggle('selected', Boolean(sketchActivePolygon.dashed));
+          }
+        } else if (showHose && polyStatus) {
+          polyStatus.textContent = `水線起點已標記，請點擊水線終點位置`;
+          if (btnPolyFinish) btnPolyFinish.style.display = 'none';
+          if (btnPolyUndo) btnPolyUndo.style.display = 'none';
+          if (btnPolyDashed) btnPolyDashed.style.display = 'none';
+        }
+      }
+
+      // 選取物件編輯列（同時支援 ICON 與框線形狀）
       const actBar = document.getElementById('sketch-icon-actions');
+      const selTitle = document.getElementById('sketch-sel-title');
       const lblInp = document.getElementById('sketch-icon-label-input');
+      const rotCcw = document.getElementById('btn-rot-ccw');
+      const rotCw = document.getElementById('btn-rot-cw');
+      const syncWindBtn = document.getElementById('btn-sync-wind');
+      const growBtn = document.getElementById('btn-icon-grow');
+      const shrinkBtn = document.getElementById('btn-icon-shrink');
+      const metricSpan = document.getElementById('sketch-shape-metric');
+      const applyAreaBtn = document.getElementById('btn-apply-area');
+
       const selIcon = (sketchTool === 'select' && appState.sketch.icons[sketchSelectedIconIdx]) || null;
-      if (actBar) actBar.classList.toggle('open', Boolean(selIcon));
-      if (lblInp && selIcon) lblInp.value = selIcon.label || selIcon.type;
+      const selShape = (!selIcon && sketchTool === 'select' && appState.sketch.shapes[sketchSelectedShapeIdx]) || null;
+
+      if (actBar) actBar.classList.toggle('open', Boolean(selIcon || selShape));
+      if (selIcon) {
+        if (selTitle) selTitle.textContent = `已選取圖示（${Math.round(selIcon.rotation || 0)}°）：`;
+        if (lblInp) { lblInp.style.display = ''; lblInp.value = selIcon.label || selIcon.type; }
+        if (rotCcw) rotCcw.style.display = '';
+        if (rotCw) rotCw.style.display = '';
+        if (syncWindBtn) syncWindBtn.style.display = selIcon.type === '風向' ? '' : 'none';
+        if (growBtn) growBtn.style.display = '';
+        if (shrinkBtn) shrinkBtn.style.display = '';
+        if (metricSpan) metricSpan.style.display = 'none';
+        if (applyAreaBtn) applyAreaBtn.style.display = 'none';
+      } else if (selShape) {
+        const typeNames = { rect: '矩形框', dashedRect: '警戒區', circle: '圓形圈', polygon: '多邊形', hose: '水線', arrow: '箭頭' };
+        const canRot = selShape.type === 'rect' || selShape.type === 'dashedRect';
+        const sz = getCanvasLogicalSize();
+        const met = computeShapeMetric(selShape, sz.w, sz.h);
+        if (selTitle) selTitle.textContent = `已選取${typeNames[selShape.type] || '圖形'}${canRot ? `（${Math.round(selShape.rotation || 0)}°）` : ''}：`;
+        if (lblInp) lblInp.style.display = 'none';
+        if (rotCcw) rotCcw.style.display = canRot ? '' : 'none';
+        if (rotCw) rotCw.style.display = canRot ? '' : 'none';
+        if (syncWindBtn) syncWindBtn.style.display = 'none';
+        if (growBtn) growBtn.style.display = 'none';
+        if (shrinkBtn) shrinkBtn.style.display = 'none';
+        if (metricSpan) {
+          metricSpan.style.display = met ? '' : 'none';
+          if (met) metricSpan.textContent = met.text;
+        }
+        if (applyAreaBtn) applyAreaBtn.style.display = (met && met.kind === 'area') ? '' : 'none';
+      }
     }
 
     function pushSketchUndo() {
@@ -4362,6 +4767,9 @@
       sk.shapes = prev.shapes || [];
       sk.icons = prev.icons || [];
       sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
       updateSketchUiControls();
       renderSketchCanvas();
       scheduleSketchSnapshotSave();
@@ -4377,6 +4785,9 @@
       sk.shapes = nxt.shapes || [];
       sk.icons = nxt.icons || [];
       sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
       updateSketchUiControls();
       renderSketchCanvas();
       scheduleSketchSnapshotSave();
@@ -4405,6 +4816,9 @@
       appState.sketch.icons = [];
       appState.sketch.hasDrawn = false;
       sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
       updateSketchUiControls();
       renderSketchCanvas();
       currentSketchDataUrl = '';
@@ -4503,13 +4917,20 @@
     function setSketchTool(tool) {
       sketchTool = tool;
       if (tool !== 'icon') sketchPendingIcon = '';
-      if (tool !== 'select') sketchSelectedIconIdx = -1;
+      if (tool !== 'select') {
+        sketchSelectedIconIdx = -1;
+        sketchSelectedShapeIdx = -1;
+      }
+      if (tool !== 'polygon') sketchActivePolygon = null;
+      if (tool !== 'hose') sketchPendingHoseStart = null;
       if (!appState.sketch.locked && tool !== 'select') {
         captureFrozenBasemap();
         appState.sketch.locked = true;
       }
       updateSketchUiControls();
       renderSketchCanvas();
+      if (tool === 'polygon') showToast(`多邊形模式：依序點擊建物或範圍頂點，點第 1 點或按「完成閉合」即可`, `ok`);
+      if (tool === 'hose') showToast(`水線模式：拖曳或先後點擊「起點 → 終點」即可畫出兩點一線水線`, `ok`);
     }
 
     function setSketchColor(color) {
@@ -4526,13 +4947,129 @@
       sketchPendingIcon = type;
       sketchTool = 'icon';
       sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
       if (!appState.sketch.locked) {
         captureFrozenBasemap();
         appState.sketch.locked = true;
       }
       updateSketchUiControls();
       renderSketchCanvas();
-      showToast(`已選擇「${type}」圖示，點擊畫布即可放置（切換「選取移動」可拖曳或改字）`, `ok`);
+      showToast(`已選擇「${type}」圖示，點擊畫布即可放置（切換「選取移動」可拖曳、轉向或改字）`, `ok`);
+    }
+
+    function finishSketchPolygon() {
+      if (!sketchActivePolygon || sketchActivePolygon.pts.length < 3) {
+        showToast(`多邊形至少需要 3 個點才能閉合`, `warn`);
+        return;
+      }
+      pushSketchUndo();
+      appState.sketch.shapes.push({
+        type: 'polygon',
+        color: sketchColor,
+        width: sketchWidth,
+        dashed: Boolean(sketchActivePolygon.dashed),
+        pts: sketchActivePolygon.pts.slice()
+      });
+      appState.sketch.hasDrawn = true;
+      sketchActivePolygon = null;
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+    }
+
+    function undoSketchPolygonPoint() {
+      if (!sketchActivePolygon) return;
+      sketchActivePolygon.pts.pop();
+      if (sketchActivePolygon.pts.length === 0) sketchActivePolygon = null;
+      updateSketchUiControls();
+      renderSketchCanvas();
+    }
+
+    function toggleSketchPolygonDashed() {
+      if (!sketchActivePolygon) sketchActivePolygon = { pts: [], dashed: true };
+      else sketchActivePolygon.dashed = !sketchActivePolygon.dashed;
+      updateSketchUiControls();
+      renderSketchCanvas();
+    }
+
+    function cancelSketchPolygon() {
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
+      updateSketchUiControls();
+      renderSketchCanvas();
+    }
+
+    function rotateSelectedObject(deltaDeg) {
+      const ic = appState.sketch.icons[sketchSelectedIconIdx];
+      const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
+      if (ic) {
+        pushSketchUndo();
+        ic.rotation = (((ic.rotation || 0) + deltaDeg) % 360 + 360) % 360;
+      } else if (sh && (sh.type === 'rect' || sh.type === 'dashedRect')) {
+        pushSketchUndo();
+        sh.rotation = (((sh.rotation || 0) + deltaDeg) % 360 + 360) % 360;
+      } else {
+        return;
+      }
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+    }
+
+    function syncSelectedWindIcon() {
+      const ic = appState.sketch.icons[sketchSelectedIconIdx];
+      if (!ic || ic.type !== '風向') return;
+      const deg = getWindBlowArrowDeg();
+      if (deg === null) {
+        showToast(`尚未取得氣象風向，請先於簡報表讀取氣象或輸入風向文字`, `warn`);
+        return;
+      }
+      pushSketchUndo();
+      ic.rotation = deg;
+      if (appState.briefing.windDir) {
+        ic.label = appState.briefing.windDir.split(' ')[0];
+      }
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+      showToast(`已同步風向箭頭（吹向 ${Math.round(deg)}°）`, `ok`);
+    }
+
+    function applySelectedAreaToBriefing() {
+      const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
+      if (!sh) return;
+      const sz = getCanvasLogicalSize();
+      const met = computeShapeMetric(sh, sz.w, sz.h);
+      if (!met || met.kind !== 'area') return;
+      const formatted = `${met.sqm} ㎡ (${met.ping} 坪)`;
+      appState.briefing.floorArea = formatted;
+      const outEl = document.getElementById('floor-area-text');
+      if (outEl) outEl.value = formatted;
+      persistState();
+      showToast(`已將估算面積「${formatted}」帶入簡報表「單一樓層面積」`, `ok`);
+    }
+
+    function deleteSelectedObject() {
+      if (sketchSelectedIconIdx >= 0 && appState.sketch.icons[sketchSelectedIconIdx]) {
+        pushSketchUndo();
+        appState.sketch.icons.splice(sketchSelectedIconIdx, 1);
+        sketchSelectedIconIdx = -1;
+      } else if (sketchSelectedShapeIdx >= 0 && appState.sketch.shapes[sketchSelectedShapeIdx]) {
+        pushSketchUndo();
+        appState.sketch.shapes.splice(sketchSelectedShapeIdx, 1);
+        sketchSelectedShapeIdx = -1;
+      } else {
+        return;
+      }
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
     }
 
     function toggleMoreIcons() {
@@ -4612,14 +5149,90 @@
       showToast(`已下載現場平面圖 (${fname})`, `ok`);
     }
 
+    function pointToSegDist(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const lenSq = dx * dx + dy * dy;
+      if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
+
+    function pointInPolygon(px, py, pts, w, h) {
+      let inside = false;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+        const xi = pts[i][0] * w, yi = pts[i][1] * h;
+        const xj = pts[j][0] * w, yj = pts[j][1] * h;
+        const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+      }
+      return inside;
+    }
+
+    function hitTestRotationHandle(x, y, w, h) {
+      const ic = appState.sketch.icons[sketchSelectedIconIdx];
+      if (ic) {
+        const sc = ic.scale || 1;
+        const r = 18 * sc;
+        const boxR = ic.type === '風向' ? r * 1.65 : r + 6;
+        const rad = ((ic.rotation || 0) * Math.PI) / 180;
+        const dist = boxR + 22;
+        const hx = ic.x * w + dist * Math.sin(rad);
+        const hy = ic.y * h - dist * Math.cos(rad);
+        if (Math.hypot(x - hx, y - hy) <= 20) return { kind: 'icon', idx: sketchSelectedIconIdx, cx: ic.x * w, cy: ic.y * h };
+      }
+      const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
+      if (sh && (sh.type === 'rect' || sh.type === 'dashedRect')) {
+        const cx = ((sh.x1 + sh.x2) / 2) * w;
+        const cy = ((sh.y1 + sh.y2) / 2) * h;
+        const rh = Math.abs(sh.y2 - sh.y1) * h;
+        const rad = ((sh.rotation || 0) * Math.PI) / 180;
+        const dist = rh / 2 + 26;
+        const hx = cx + dist * Math.sin(rad);
+        const hy = cy - dist * Math.cos(rad);
+        if (Math.hypot(x - hx, y - hy) <= 20) return { kind: 'shape', idx: sketchSelectedShapeIdx, cx: cx, cy: cy };
+      }
+      return null;
+    }
+
     function hitTestSketchIcon(nx, ny, w, h) {
       const icons = appState.sketch.icons || [];
       for (let i = icons.length - 1; i >= 0; i--) {
         const ic = icons[i];
         const dx = (nx - ic.x) * w;
         const dy = (ny - ic.y) * h;
-        const radius = 26 * (ic.scale || 1);
+        const radius = (ic.type === '風向' ? 32 : 26) * (ic.scale || 1);
         if (Math.hypot(dx, dy) <= radius) return i;
+      }
+      return -1;
+    }
+
+    function hitTestSketchShape(nx, ny, w, h) {
+      const shapes = appState.sketch.shapes || [];
+      const px = nx * w, py = ny * h;
+      for (let i = shapes.length - 1; i >= 0; i--) {
+        const sh = shapes[i];
+        if (sh.type === 'rect' || sh.type === 'dashedRect') {
+          const rw = Math.abs(sh.x2 - sh.x1) * w;
+          const rh = Math.abs(sh.y2 - sh.y1) * h;
+          const cx = ((sh.x1 + sh.x2) / 2) * w;
+          const cy = ((sh.y1 + sh.y2) / 2) * h;
+          const rad = -((sh.rotation || 0) * Math.PI) / 180;
+          const dx = px - cx, dy = py - cy;
+          const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
+          if (Math.abs(lx) <= rw / 2 + 12 && Math.abs(ly) <= rh / 2 + 12) return i;
+        } else if (sh.type === 'circle') {
+          const radius = Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h);
+          if (Math.hypot(px - sh.x1 * w, py - sh.y1 * h) <= radius + 12) return i;
+        } else if (sh.type === 'polygon' && sh.pts && sh.pts.length >= 3) {
+          if (pointInPolygon(px, py, sh.pts, w, h)) return i;
+          for (let k = 0; k < sh.pts.length; k++) {
+            const a = sh.pts[k], b = sh.pts[(k + 1) % sh.pts.length];
+            if (pointToSegDist(px, py, a[0] * w, a[1] * h, b[0] * w, b[1] * h) <= 16) return i;
+          }
+        } else if (sh.type === 'hose' || sh.type === 'arrow') {
+          if (pointToSegDist(px, py, sh.x1 * w, sh.y1 * h, sh.x2 * w, sh.y2 * h) <= 18) return i;
+        }
       }
       return -1;
     }
@@ -4644,16 +5257,11 @@
           return true;
         }
       }
-      for (let j = sk.shapes.length - 1; j >= 0; j--) {
-        const sh = sk.shapes[j];
-        const mx = ((sh.x1 + sh.x2) / 2) * w;
-        const my = ((sh.y1 + sh.y2) / 2) * h;
-        const x1 = sh.x1 * w, y1 = sh.y1 * h, x2 = sh.x2 * w, y2 = sh.y2 * h;
-        if (Math.hypot(mx - px, my - py) < 28 || Math.hypot(x1 - px, y1 - py) < 22 || Math.hypot(x2 - px, y2 - py) < 22) {
-          pushSketchUndo();
-          sk.shapes.splice(j, 1);
-          return true;
-        }
+      const hitShIdx = hitTestSketchShape(nx, ny, w, h);
+      if (hitShIdx >= 0) {
+        pushSketchUndo();
+        sk.shapes.splice(hitShIdx, 1);
+        return true;
       }
       return false;
     }
@@ -4698,13 +5306,21 @@
 
         if (sketchTool === 'icon' && sketchPendingIcon) {
           pushSketchUndo();
+          let initRot = 0;
+          let initLabel = sketchPendingIcon;
+          if (sketchPendingIcon === '風向') {
+            const windArrowDeg = getWindBlowArrowDeg();
+            if (windArrowDeg !== null) initRot = windArrowDeg;
+            if (appState.briefing.windDir) initLabel = appState.briefing.windDir.split(' ')[0];
+          }
           appState.sketch.icons.push({
             id: generateId('ICN'),
             type: sketchPendingIcon,
-            label: sketchPendingIcon,
+            label: initLabel,
             x: nx,
             y: ny,
-            scale: 1
+            scale: 1,
+            rotation: initRot
           });
           appState.sketch.hasDrawn = true;
           renderSketchCanvas();
@@ -4713,14 +5329,58 @@
           return;
         }
 
-        if (sketchTool === 'select') {
-          const hitIdx = hitTestSketchIcon(nx, ny, rect.width, rect.height);
-          sketchSelectedIconIdx = hitIdx;
+        if (sketchTool === 'polygon') {
+          if (!sketchActivePolygon) {
+            sketchActivePolygon = { pts: [[nx, ny]], dashed: false };
+          } else {
+            const p0 = sketchActivePolygon.pts[0];
+            if (sketchActivePolygon.pts.length >= 3 && Math.hypot(p0[0] * rect.width - x, p0[1] * rect.height - y) <= 24) {
+              finishSketchPolygon();
+              return;
+            }
+            sketchActivePolygon.pts.push([nx, ny]);
+          }
           updateSketchUiControls();
-          if (hitIdx >= 0) {
+          renderSketchCanvas();
+          return;
+        }
+
+        if (sketchTool === 'select') {
+          const rotHit = hitTestRotationHandle(x, y, rect.width, rect.height);
+          if (rotHit) {
+            pushSketchUndo();
+            sketchDragMode = rotHit.kind === 'icon' ? 'rotate-icon' : 'rotate-shape';
+            sketchDragStart = { cx: rotHit.cx, cy: rotHit.cy };
+            renderSketchCanvas();
+            return;
+          }
+
+          const hitIconIdx = hitTestSketchIcon(nx, ny, rect.width, rect.height);
+          if (hitIconIdx >= 0) {
+            sketchSelectedIconIdx = hitIconIdx;
+            sketchSelectedShapeIdx = -1;
+            updateSketchUiControls();
             pushSketchUndo();
             sketchDragMode = 'move-icon';
-            sketchDragStart = { nx: nx, ny: ny, origX: appState.sketch.icons[hitIdx].x, origY: appState.sketch.icons[hitIdx].y };
+            sketchDragStart = { nx: nx, ny: ny, origX: appState.sketch.icons[hitIconIdx].x, origY: appState.sketch.icons[hitIconIdx].y };
+            renderSketchCanvas();
+            return;
+          }
+
+          const hitShapeIdx = hitTestSketchShape(nx, ny, rect.width, rect.height);
+          sketchSelectedIconIdx = -1;
+          sketchSelectedShapeIdx = hitShapeIdx;
+          updateSketchUiControls();
+          if (hitShapeIdx >= 0) {
+            pushSketchUndo();
+            const sh = appState.sketch.shapes[hitShapeIdx];
+            sketchDragMode = 'move-shape';
+            sketchDragStart = {
+              nx: nx,
+              ny: ny,
+              origPts: sh.pts ? sh.pts.map(function (p) { return [p[0], p[1]]; }) : null,
+              x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2
+            };
           }
           renderSketchCanvas();
           return;
@@ -4743,9 +5403,38 @@
           return;
         }
 
+        if (sketchTool === 'hose') {
+          if (sketchPendingHoseStart) {
+            const dist = Math.hypot((nx - sketchPendingHoseStart[0]) * rect.width, (ny - sketchPendingHoseStart[1]) * rect.height);
+            if (dist > 8) {
+              pushSketchUndo();
+              appState.sketch.shapes.push({
+                type: 'hose',
+                color: sketchColor,
+                width: sketchWidth,
+                x1: sketchPendingHoseStart[0],
+                y1: sketchPendingHoseStart[1],
+                x2: nx,
+                y2: ny
+              });
+              appState.sketch.hasDrawn = true;
+              sketchPendingHoseStart = null;
+              updateSketchUiControls();
+              renderSketchCanvas();
+              scheduleSketchSnapshotSave();
+              persistState({ skipPush: true });
+              return;
+            }
+          }
+          sketchDragMode = 'hose-drag';
+          sketchPreviewShape = { type: 'hose', color: sketchColor, width: sketchWidth, x1: nx, y1: ny, x2: nx, y2: ny };
+          renderSketchCanvas();
+          return;
+        }
+
         if (['rect', 'circle', 'dashedRect', 'arrow'].includes(sketchTool)) {
           sketchDragMode = 'shape';
-          sketchPreviewShape = { type: sketchTool, color: sketchColor, width: sketchWidth, x1: nx, y1: ny, x2: nx, y2: ny };
+          sketchPreviewShape = { type: sketchTool, color: sketchColor, width: sketchWidth, x1: nx, y1: ny, x2: nx, y2: ny, rotation: 0 };
           renderSketchCanvas();
         }
       });
@@ -4778,11 +5467,42 @@
           return;
         }
 
-        if (sketchDragMode === 'move-icon' && sketchSelectedIconIdx >= 0 && sketchDragStart) {
+        if (sketchDragMode === 'rotate-icon' && sketchSelectedIconIdx >= 0 && sketchDragStart) {
+          const ic = appState.sketch.icons[sketchSelectedIconIdx];
+          if (ic) {
+            const deg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
+            ic.rotation = Math.round(deg);
+            updateSketchUiControls();
+            renderSketchCanvas();
+          }
+        } else if (sketchDragMode === 'rotate-shape' && sketchSelectedShapeIdx >= 0 && sketchDragStart) {
+          const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
+          if (sh) {
+            const deg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
+            sh.rotation = Math.round(deg);
+            updateSketchUiControls();
+            renderSketchCanvas();
+          }
+        } else if (sketchDragMode === 'move-icon' && sketchSelectedIconIdx >= 0 && sketchDragStart) {
           const ic = appState.sketch.icons[sketchSelectedIconIdx];
           if (ic) {
             ic.x = Math.max(0.03, Math.min(0.97, sketchDragStart.origX + (nx - sketchDragStart.nx)));
             ic.y = Math.max(0.03, Math.min(0.97, sketchDragStart.origY + (ny - sketchDragStart.ny)));
+            renderSketchCanvas();
+          }
+        } else if (sketchDragMode === 'move-shape' && sketchSelectedShapeIdx >= 0 && sketchDragStart) {
+          const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
+          if (sh) {
+            const dx = nx - sketchDragStart.nx;
+            const dy = ny - sketchDragStart.ny;
+            if (sh.pts && sketchDragStart.origPts) {
+              sh.pts = sketchDragStart.origPts.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+            } else {
+              sh.x1 = sketchDragStart.x1 + dx;
+              sh.y1 = sketchDragStart.y1 + dy;
+              sh.x2 = sketchDragStart.x2 + dx;
+              sh.y2 = sketchDragStart.y2 + dy;
+            }
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'erase') {
@@ -4792,7 +5512,7 @@
         } else if (sketchDragMode === 'pen' && sketchCurrentStroke) {
           sketchCurrentStroke.pts.push([nx, ny]);
           renderSketchCanvas();
-        } else if (sketchDragMode === 'shape' && sketchPreviewShape) {
+        } else if ((sketchDragMode === 'shape' || sketchDragMode === 'hose-drag') && sketchPreviewShape) {
           sketchPreviewShape.x2 = nx;
           sketchPreviewShape.y2 = ny;
           renderSketchCanvas();
@@ -4816,6 +5536,22 @@
           renderSketchCanvas();
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
+        } else if (sketchDragMode === 'hose-drag' && sketchPreviewShape) {
+          const dist = Math.hypot((sketchPreviewShape.x2 - sketchPreviewShape.x1) * rectW(), (sketchPreviewShape.y2 - sketchPreviewShape.y1) * rectH());
+          if (dist > 14) {
+            pushSketchUndo();
+            appState.sketch.shapes.push(sketchPreviewShape);
+            appState.sketch.hasDrawn = true;
+            sketchPendingHoseStart = null;
+          } else {
+            // 輕點第一下 → 設定水線起點，等待點擊第二點連線
+            sketchPendingHoseStart = [sketchPreviewShape.x1, sketchPreviewShape.y1];
+          }
+          sketchPreviewShape = null;
+          updateSketchUiControls();
+          renderSketchCanvas();
+          scheduleSketchSnapshotSave();
+          persistState({ skipPush: true });
         } else if (sketchDragMode === 'shape' && sketchPreviewShape) {
           const dist = Math.hypot((sketchPreviewShape.x2 - sketchPreviewShape.x1) * rectW(), (sketchPreviewShape.y2 - sketchPreviewShape.y1) * rectH());
           if (dist > 8) {
@@ -4827,7 +5563,7 @@
           renderSketchCanvas();
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
-        } else if (sketchDragMode === 'move-icon' || sketchDragMode === 'erase') {
+        } else if (sketchDragMode === 'move-icon' || sketchDragMode === 'move-shape' || sketchDragMode === 'rotate-icon' || sketchDragMode === 'rotate-shape' || sketchDragMode === 'erase') {
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
         }
@@ -5480,6 +6216,10 @@
       }
       const modal = clone.querySelector('#time-wheel-modal');
       if (modal) modal.classList.remove('open');
+      ['sketch-poly-actions', 'sketch-icon-actions'].forEach(function (id) {
+        const bar = clone.querySelector('#' + id);
+        if (bar) bar.classList.remove('open');
+      });
       ['settings-msg', 'medic-msg', 'recon-guard-alert'].forEach(function (id) {
         const el = clone.querySelector('#' + id);
         if (el) {
@@ -5751,6 +6491,9 @@
       sketchUndoStack = [];
       sketchRedoStack = [];
       sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
 
       cancelArchiveArm();
       ensureMasterTicker();
@@ -5811,6 +6554,10 @@
       frozenBaseImg = null;
       sketchUndoStack = [];
       sketchRedoStack = [];
+      sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
 
       resetMedicDraft();
       ensureMasterTicker();
