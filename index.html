@@ -1242,7 +1242,6 @@
             <button type="button" class="chip" data-sketch-tool="circle" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('circle')">圓形圈</button>
             <button type="button" class="chip" data-sketch-tool="dashedRect" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('dashedRect')">警戒區</button>
             <button type="button" class="chip" data-sketch-tool="polygon" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('polygon')">⬠ 多邊形</button>
-            <button type="button" class="chip" data-sketch-tool="building" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('building')">🏢 建物輪廓</button>
             <button type="button" class="chip" data-sketch-tool="hose" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('hose')">〰 水線</button>
             <button type="button" class="chip" data-sketch-tool="arrow" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('arrow')">箭頭</button>
             <button type="button" class="chip" data-sketch-tool="select" style="min-height:38px; padding:6px 10px;" onclick="setSketchTool('select')">選取移動</button>
@@ -1313,7 +1312,6 @@
             <button type="button" class="btn btn-sm" id="btn-icon-shrink" onclick="resizeSelectedIcon(0.87)">縮小</button>
             <span class="status-pill" id="sketch-shape-metric" style="display:none;"></span>
             <button type="button" class="btn btn-positive btn-sm" id="btn-apply-area" style="display:none;" onclick="applySelectedAreaToBriefing()">帶入簡報面積</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-poly-to-3d" style="display:none;" onclick="convertSelectedPolyToBuilding()">🏢 轉立體建物</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelectedObject()">刪除</button>
           </div>
 
@@ -1342,7 +1340,7 @@
           </div>
 
           <!-- 3D Row 2: Floor Selector & 5 Floor Tactical Markers -->
-          <div class="sketch-toolbar">
+          <div class="sketch-toolbar" id="b3d-floor-toolbar">
             <span class="field-label">樓層：</span>
             <div class="chip-group" id="b3d-floor-tabs"></div>
             <span style="width:1px; height:26px; background:var(--outline-variant); margin:0 2px;"></span>
@@ -1354,6 +1352,15 @@
             <button type="button" class="chip" data-b3d-tool="hazmat" style="min-height:38px; padding:6px 10px;" onclick="setBuilding3dTool('hazmat')">☣ 危害物/鋼瓶</button>
             <button type="button" class="chip" data-b3d-tool="select" style="min-height:38px; padding:6px 10px;" onclick="setBuilding3dTool('select')">選取/轉視角</button>
             <button type="button" class="chip" data-b3d-tool="eraser" style="min-height:38px; padding:6px 10px;" onclick="setBuilding3dTool('eraser')">橡皮擦</button>
+          </div>
+
+          <!-- 3D Footprint Drafting Bar (white grid top-down drawing) -->
+          <div class="sketch-icon-actions" id="b3d-draw-actions">
+            <span class="field-label" id="b3d-draw-status" style="color:var(--on-primary-container);">白色底圖俯視繪製中：請點選多邊形頂點</span>
+            <button type="button" class="btn btn-positive btn-sm" id="btn-b3d-draw-finish" style="display:none;" onclick="finishB3dFootprint()">✓ 完成閉合並設樓層</button>
+            <button type="button" class="btn btn-sm" onclick="undoB3dFootprintPoint()">↶ 退回一點</button>
+            <button type="button" class="btn btn-sm" onclick="clearB3dFootprintPoints()">清空重畫</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btn-b3d-draw-cancel" style="display:none;" onclick="cancelB3dFootprintDraw()">✕ 返回立體圖</button>
           </div>
 
           <!-- Selected 3D Marker Inline Editor -->
@@ -5331,9 +5338,6 @@
       drawBackgroundLayer(sketchCtx, w, h, cam);
 
       const sk = appState.sketch;
-      (sk.buildings || []).forEach(function (bld) {
-        drawBuildingFootprintOn2d(sketchCtx, bld, cam, bld.id === sk.activeBuildingId);
-      });
       (sk.shapes || []).forEach(function (sh, idx) {
         drawVectorShape(sketchCtx, sh, cam, sketchTool === 'select' && idx === sketchSelectedShapeIdx);
       });
@@ -5486,28 +5490,27 @@
         el.classList.toggle('selected', sketchTool === 'icon' && el.dataset.sketchIcon === sketchPendingIcon);
       });
 
-      // 多邊形 / 兩點水線 / 建物輪廓繪製引導列
+      // 多邊形 / 兩點水線繪製引導列
       const polyBar = document.getElementById('sketch-poly-actions');
       const polyStatus = document.getElementById('sketch-poly-status');
       const btnPolyFinish = document.getElementById('btn-poly-finish');
       const btnPolyUndo = document.getElementById('btn-poly-undo');
       const btnPolyDashed = document.getElementById('btn-poly-dashed');
       if (polyBar) {
-        const showPoly = Boolean(sketchActivePolygon && (sketchTool === 'polygon' || sketchTool === 'building'));
+        const showPoly = Boolean(sketchActivePolygon && sketchTool === 'polygon');
         const showHose = Boolean(sketchPendingHoseStart && sketchTool === 'hose');
         polyBar.classList.toggle('open', showPoly || showHose);
         if (showPoly && polyStatus) {
           const sz = getCanvasLogicalSize();
           const m = computeShapeMetric({ type: 'polygon', pts: sketchActivePolygon.pts }, sz.w, sz.h);
-          const prefix = sketchTool === 'building' ? '🏢 建物俯視輪廓' : '多邊形';
-          polyStatus.textContent = `${prefix}：已點 ${sketchActivePolygon.pts.length} 點${m ? ` · ${m.text}` : '（點第 1 點或按完成閉合）'}`;
+          polyStatus.textContent = `多邊形：已點 ${sketchActivePolygon.pts.length} 點${m ? ` · ${m.text}` : '（點第 1 點或按完成閉合）'}`;
           if (btnPolyFinish) {
             btnPolyFinish.style.display = sketchActivePolygon.pts.length >= 3 ? '' : 'none';
-            btnPolyFinish.textContent = sketchTool === 'building' ? '✓ 完成閉合並設樓層' : '✓ 完成閉合';
+            btnPolyFinish.textContent = '✓ 完成閉合';
           }
           if (btnPolyUndo) btnPolyUndo.style.display = '';
           if (btnPolyDashed) {
-            btnPolyDashed.style.display = sketchTool === 'building' ? 'none' : '';
+            btnPolyDashed.style.display = '';
             btnPolyDashed.classList.toggle('selected', Boolean(sketchActivePolygon.dashed));
           }
         } else if (showHose && polyStatus) {
@@ -5529,7 +5532,6 @@
       const shrinkBtn = document.getElementById('btn-icon-shrink');
       const metricSpan = document.getElementById('sketch-shape-metric');
       const applyAreaBtn = document.getElementById('btn-apply-area');
-      const polyTo3dBtn = document.getElementById('btn-poly-to-3d');
 
       const selIcon = (sketchTool === 'select' && appState.sketch.icons[sketchSelectedIconIdx]) || null;
       const selShape = (!selIcon && sketchTool === 'select' && appState.sketch.shapes[sketchSelectedShapeIdx]) || null;
@@ -5545,7 +5547,6 @@
         if (shrinkBtn) shrinkBtn.style.display = '';
         if (metricSpan) metricSpan.style.display = 'none';
         if (applyAreaBtn) applyAreaBtn.style.display = 'none';
-        if (polyTo3dBtn) polyTo3dBtn.style.display = 'none';
       } else if (selShape) {
         const typeNames = { rect: '矩形框', dashedRect: '警戒區', circle: '圓形圈', polygon: '多邊形', hose: '水線', arrow: '箭頭' };
         const canRot = selShape.type === 'rect' || selShape.type === 'dashedRect';
@@ -5563,7 +5564,6 @@
           if (met) metricSpan.textContent = met.text;
         }
         if (applyAreaBtn) applyAreaBtn.style.display = (met && met.kind === 'area') ? '' : 'none';
-        if (polyTo3dBtn) polyTo3dBtn.style.display = selShape.type === 'polygon' ? '' : 'none';
       }
     }
 
@@ -5630,19 +5630,13 @@
       appState.sketch.strokes = [];
       appState.sketch.shapes = [];
       appState.sketch.icons = [];
-      appState.sketch.buildings = [];
-      appState.sketch.activeBuildingId = '';
-      appState.sketch.hasDrawn = false;
+      appState.sketch.hasDrawn = Boolean(appState.sketch.buildings && appState.sketch.buildings.length);
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
-      b3dSelectedMarkerId = '';
-      cancelCreateBuilding3d();
       updateSketchUiControls();
       renderSketchCanvas();
-      updateBuilding3dUiControls();
-      if (sketchViewMode === '3d') renderBuilding3dCanvas();
       currentSketchDataUrl = '';
       saveMediaImage(`sketch_${appState.caseId}`, '');
       persistState({ skipPush: true });
@@ -5761,7 +5755,7 @@
         sketchSelectedIconIdx = -1;
         sketchSelectedShapeIdx = -1;
       }
-      if (tool !== 'polygon' && tool !== 'building') sketchActivePolygon = null;
+      if (tool !== 'polygon') sketchActivePolygon = null;
       if (tool !== 'hose') sketchPendingHoseStart = null;
       if (!appState.sketch.locked && tool !== 'select') {
         captureFrozenBasemap();
@@ -5770,7 +5764,6 @@
       updateSketchUiControls();
       renderSketchCanvas();
       if (tool === 'polygon') showToast(`多邊形模式：依序點擊建物或範圍頂點，點第 1 點或按「完成閉合」即可`, `ok`);
-      if (tool === 'building') showToast(`🏢 建物俯視輪廓：依序點選建築角點，點第 1 點或按完成閉合後即可輸入樓層建立 3D 圖`, `ok`);
       if (tool === 'hose') showToast(`水線模式：拖曳或先後點擊「起點 → 終點」即可畫出兩點一線水線`, `ok`);
     }
 
@@ -5803,15 +5796,6 @@
     function finishSketchPolygon() {
       if (!sketchActivePolygon || sketchActivePolygon.pts.length < 3) {
         showToast(`多邊形至少需要 3 個點才能閉合`, `warn`);
-        return;
-      }
-      if (sketchActivePolygon.isBuilding || sketchTool === 'building') {
-        pendingBuildingFootprintWorld = sketchActivePolygon.pts.slice();
-        pendingEditingBuildingId = '';
-        sketchActivePolygon = null;
-        openBuildingSetupBar();
-        updateSketchUiControls();
-        renderSketchCanvas();
         return;
       }
       pushSketchUndo();
@@ -6207,9 +6191,9 @@
           return;
         }
 
-        if (sketchTool === 'polygon' || sketchTool === 'building') {
+        if (sketchTool === 'polygon') {
           if (!sketchActivePolygon) {
-            sketchActivePolygon = { pts: [[wp.u, wp.v]], dashed: false, isBuilding: sketchTool === 'building' };
+            sketchActivePolygon = { pts: [[wp.u, wp.v]], dashed: false };
           } else {
             const p0Screen = worldToScreen(sketchActivePolygon.pts[0][0], sketchActivePolygon.pts[0][1], cam);
             if (sketchActivePolygon.pts.length >= 3 && Math.hypot(p0Screen.x - x, p0Screen.y - y) <= 24) {
@@ -6564,21 +6548,22 @@
     let sketchViewMode = '2d';
     let b3dCanvas = null;
     let b3dCtx = null;
-    let b3dView = 'iso'; // 'iso' | 'floor'
+    let b3dView = 'iso'; // 'iso' | 'floor' | 'draw'
     let b3dActiveFloor = 1;
     let b3dTool = 'fire'; // 'fire' | 'civilian' | 'firefighter' | 'stair' | 'hazmat' | 'select' | 'eraser'
     let b3dSelectedMarkerId = '';
-    let pendingBuildingFootprintWorld = null;
+    let b3dDraftPts = [];
+    let pendingBuildingLocalPts = null;
     let pendingEditingBuildingId = '';
     let b3dPointerDrag = null;
     let b3dFloorTagHitBoxes = [];
 
     const B3D_MARKER_META = {
-      fire: { name: '起火位置', bg: '#c62828', border: '#ffb300', glyph: '🔥' },
-      civilian: { name: '受困民眾', bg: '#d32f2f', border: '#ffeb3b', glyph: '困' },
-      firefighter: { name: '消防人員', bg: '#1565c0', border: '#ffffff', glyph: '消' },
-      stair: { name: '樓梯間', bg: '#455a64', border: '#ffffff', glyph: '梯' },
-      hazmat: { name: '危害物/鋼瓶', bg: '#f9a825', border: '#111111', glyph: '危' }
+      fire: { name: '起火位置', bg: '#c62828', border: '#ffb300', glyph: '🔥', icon: '🔥' },
+      civilian: { name: '受困民眾', bg: '#d32f2f', border: '#ffeb3b', glyph: '困', icon: '🆘' },
+      firefighter: { name: '消防人員', bg: '#1565c0', border: '#ffffff', glyph: '消', icon: '🧑‍🚒' },
+      stair: { name: '樓梯間', bg: '#455a64', border: '#ffffff', glyph: '梯', icon: '🪜' },
+      hazmat: { name: '危害物/鋼瓶', bg: '#f9a825', border: '#111111', glyph: '危', icon: '☣' }
     };
 
     function getActiveBuilding() {
@@ -6615,6 +6600,9 @@
     }
 
     function getBuildingLocalPts(bld) {
+      if (bld && Array.isArray(bld.localPts) && bld.localPts.length >= 3) {
+        return bld.localPts;
+      }
       const pts = (bld && Array.isArray(bld.footprintWorld)) ? bld.footprintWorld : [];
       if (pts.length < 3) return [];
       let sumU = 0, sumV = 0;
@@ -6635,41 +6623,6 @@
         sum += a.x * b.y - b.x * a.y;
       }
       return Math.round(Math.abs(sum / 2) * 10) / 10;
-    }
-
-    function drawBuildingFootprintOn2d(ctx, bld, cam, isActive) {
-      const pts = bld && bld.footprintWorld;
-      if (!pts || pts.length < 3) return;
-      const sPts = pts.map(function (pt) { return worldToScreen(pt[0], pt[1], cam); });
-      ctx.save();
-      ctx.strokeStyle = isActive ? '#00796b' : '#1565c0';
-      ctx.lineWidth = isActive ? 3 : 2;
-      ctx.fillStyle = isActive ? 'rgba(0, 150, 136, 0.14)' : 'rgba(21, 101, 192, 0.1)';
-      ctx.beginPath();
-      ctx.moveTo(sPts[0].x, sPts[0].y);
-      for (let i = 1; i < sPts.length; i++) ctx.lineTo(sPts[i].x, sPts[i].y);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      let cx = 0, cy = 0;
-      sPts.forEach(function (sp) { cx += sp.x; cy += sp.y; });
-      cx /= sPts.length;
-      cy /= sPts.length;
-      const flTag = `${bld.aboveFloors}F${bld.belowFloors ? '/B' + bld.belowFloors : ''}`;
-      const lbl = `🏢 ${bld.name} (${flTag})`;
-      ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
-      const tw = ctx.measureText(lbl).width;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillRect(cx - tw / 2 - 6, cy - 12, tw + 12, 22);
-      ctx.strokeStyle = isActive ? '#00796b' : '#1565c0';
-      ctx.lineWidth = 1.4;
-      ctx.strokeRect(cx - tw / 2 - 6, cy - 12, tw + 12, 22);
-      ctx.fillStyle = '#111111';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(lbl, cx, cy - 1);
-      ctx.restore();
     }
 
     function openBuildingSetupBar(editBuilding) {
@@ -6697,7 +6650,7 @@
     }
 
     function cancelCreateBuilding3d() {
-      pendingBuildingFootprintWorld = null;
+      pendingBuildingLocalPts = null;
       pendingEditingBuildingId = '';
       const bar = document.getElementById('sketch-building-setup');
       if (bar) bar.classList.remove('open');
@@ -6722,7 +6675,7 @@
           ensureActiveFloorValid(b);
           showToast(`已更新「${name}」為地上 ${above} 層、地下 ${below} 層`, `ok`);
         }
-      } else if (pendingBuildingFootprintWorld && pendingBuildingFootprintWorld.length >= 3) {
+      } else if (pendingBuildingLocalPts && pendingBuildingLocalPts.length >= 3) {
         const newBld = {
           id: generateId('BLD'),
           name: name,
@@ -6730,16 +6683,18 @@
           belowFloors: below,
           yawDeg: 25,
           floorGap: 1.0,
-          footprintWorld: pendingBuildingFootprintWorld.slice(),
+          localPts: pendingBuildingLocalPts.map(function (p) { return { x: p.x, y: p.y }; }),
           markers: []
         };
         appState.sketch.buildings.push(newBld);
         appState.sketch.activeBuildingId = newBld.id;
         appState.sketch.hasDrawn = true;
+        b3dDraftPts = [];
         b3dActiveFloor = 1;
+        b3dView = 'iso';
         showToast(`已建立「${name}」(${above}F${below ? '/B' + below : ''}) 分層立體圖`, `ok`);
       } else {
-        showToast(`尚未畫設建物俯視輪廓`, `warn`);
+        showToast(`尚未畫設建物俯視形狀`, `warn`);
         return;
       }
 
@@ -6749,22 +6704,63 @@
       persistState({ skipPush: true });
     }
 
-    function convertSelectedPolyToBuilding() {
-      const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
-      if (!sh || sh.type !== 'polygon' || !sh.pts || sh.pts.length < 3) return;
-      pendingBuildingFootprintWorld = sh.pts.slice();
+    function finishB3dFootprint() {
+      if (!b3dDraftPts || b3dDraftPts.length < 3) {
+        showToast(`至少需要點選 3 個頂點才能閉合建物形狀`, `warn`);
+        return;
+      }
+      let cx = 0, cy = 0;
+      b3dDraftPts.forEach(function (p) { cx += p.x; cy += p.y; });
+      cx /= b3dDraftPts.length;
+      cy /= b3dDraftPts.length;
+      pendingBuildingLocalPts = b3dDraftPts.map(function (p) {
+        return { x: Math.round((p.x - cx) * 100) / 100, y: Math.round((p.y - cy) * 100) / 100 };
+      });
       openBuildingSetupBar(null);
     }
 
+    function undoB3dFootprintPoint() {
+      if (b3dDraftPts.length > 0) b3dDraftPts.pop();
+      updateBuilding3dUiControls();
+      renderBuilding3dCanvas();
+    }
+
+    function clearB3dFootprintPoints() {
+      b3dDraftPts = [];
+      cancelCreateBuilding3d();
+      updateBuilding3dUiControls();
+      renderBuilding3dCanvas();
+    }
+
+    function cancelB3dFootprintDraw() {
+      b3dDraftPts = [];
+      cancelCreateBuilding3d();
+      if ((appState.sketch.buildings || []).length > 0) {
+        b3dView = 'iso';
+      }
+      updateBuilding3dUiControls();
+      renderBuilding3dCanvas();
+    }
+
     function startDrawNewBuilding() {
-      setSketchViewMode('2d');
-      setSketchTool('building');
+      cancelCreateBuilding3d();
+      sketchViewMode = '3d';
+      b3dView = 'draw';
+      b3dDraftPts = [];
+      b3dSelectedMarkerId = '';
+      updateSketchUiControls();
+      updateBuilding3dUiControls();
+      setTimeout(function () {
+        resizeBuilding3dCanvas();
+        renderBuilding3dCanvas();
+      }, 20);
+      showToast(`白色底圖俯視模式：請依序點選建物輪廓各頂點，點第 1 點或按「完成閉合並設樓層」`, `ok`);
     }
 
     function openEditActiveBuildingFloors() {
       const b = getActiveBuilding();
       if (!b) {
-        showToast(`尚無建物，請先於 2D 地圖點選「🏢 建物輪廓」描繪建築外形`, `warn`);
+        startDrawNewBuilding();
         return;
       }
       openBuildingSetupBar(b);
@@ -6792,8 +6788,11 @@
       if (idx >= 0) appState.sketch.buildings.splice(idx, 1);
       appState.sketch.activeBuildingId = appState.sketch.buildings[0] ? appState.sketch.buildings[0].id : '';
       b3dSelectedMarkerId = '';
+      if ((appState.sketch.buildings || []).length === 0) {
+        b3dView = 'draw';
+        b3dDraftPts = [];
+      }
       updateBuilding3dUiControls();
-      renderSketchCanvas();
       renderBuilding3dCanvas();
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
@@ -6802,6 +6801,15 @@
 
     function setSketchViewMode(mode) {
       sketchViewMode = mode === '3d' ? '3d' : '2d';
+      cancelCreateBuilding3d();
+      if (sketchViewMode === '3d') {
+        const blds = appState.sketch.buildings || [];
+        if (blds.length === 0) {
+          b3dView = 'draw';
+        } else if (b3dView === 'draw') {
+          b3dView = 'iso';
+        }
+      }
       updateSketchUiControls();
       if (sketchViewMode === '2d') {
         setTimeout(function () {
@@ -6820,15 +6828,22 @@
     function selectActiveBuilding(id) {
       appState.sketch.activeBuildingId = id;
       b3dSelectedMarkerId = '';
+      if (b3dView === 'draw') b3dView = 'iso';
       const b = getActiveBuilding();
       if (b) ensureActiveFloorValid(b);
       updateBuilding3dUiControls();
-      renderSketchCanvas();
       renderBuilding3dCanvas();
       persistState({ skipPush: true });
     }
 
     function setBuilding3dView(view) {
+      if ((appState.sketch.buildings || []).length === 0) {
+        b3dView = 'draw';
+        updateBuilding3dUiControls();
+        renderBuilding3dCanvas();
+        showToast(`請先在白色底圖繪製建物俯視形狀後生成樓層`, `warn`);
+        return;
+      }
       b3dView = view === 'floor' ? 'floor' : 'iso';
       updateBuilding3dUiControls();
       renderBuilding3dCanvas();
@@ -6951,9 +6966,13 @@
     function updateBuilding3dSummary() {
       const strip = document.getElementById('b3d-summary-strip');
       if (!strip) return;
+      if (b3dView === 'draw') {
+        strip.innerHTML = `<span class="b3d-sum-chip">✏️ 獨立白色底圖俯視模式（與 2D 街道現場圖分開）：點選至少 3 個角點閉合後，輸入地上／地下樓層即可生成分層立體圖。</span>`;
+        return;
+      }
       const b = getActiveBuilding();
       if (!b) {
-        strip.innerHTML = `<span class="b3d-sum-chip">尚未建立立體建物：請於「2D 現場圖」點選「🏢 建物輪廓」描繪建築外形，閉合後輸入樓層即可自動生成 3D 分層圖。</span>`;
+        strip.innerHTML = `<span class="b3d-sum-chip">尚未建立立體建物：請於上方白色底圖畫設俯視形狀後生成樓層。</span>`;
         return;
       }
       const floors = getBuildingFloors(b).slice().reverse();
@@ -6962,10 +6981,10 @@
         const hasFire = items.some(function (m) { return m.type === 'fire'; });
         const desc = items.length
           ? items.map(function (m) {
-            const meta = B3D_MARKER_META[m.type] || { glyph: '', name: m.type };
+            const meta = B3D_MARKER_META[m.type] || { icon: '', name: m.type };
             const cnt = (m.type === 'civilian' || m.type === 'firefighter') && m.count > 1 ? `(${m.count}人)` : '';
             const txt = m.label && m.label !== meta.name ? m.label : meta.name;
-            return `${meta.glyph}${txt}${cnt}`;
+            return `${meta.icon || ''} ${txt}${cnt}`;
           }).join('、')
           : '無標記';
         return `<span class="b3d-sum-chip ${hasFire ? 'has-fire' : ''}" onclick="selectBuilding3dFloor(${fl})" style="cursor:pointer;"><strong>${formatB3dFloorLabel(fl)}</strong>：${escapeHtml(desc)}</span>`;
@@ -6976,11 +6995,12 @@
     function updateBuilding3dUiControls() {
       const blds = appState.sketch.buildings || [];
       const b = getActiveBuilding();
+      const isDraw = b3dView === 'draw';
       const bTabWrap = document.getElementById('b3d-building-tabs');
       if (bTabWrap) {
         bTabWrap.innerHTML = blds.length
           ? blds.map(function (item) {
-            const active = b && item.id === b.id;
+            const active = !isDraw && b && item.id === b.id;
             const flStr = `${item.aboveFloors}F${item.belowFloors ? '/B' + item.belowFloors : ''}`;
             return `<button type="button" class="chip ${active ? 'selected' : ''}" style="min-height:38px; padding:6px 11px;" onclick="selectActiveBuilding('${item.id}')">🏢 ${escapeHtml(item.name)} (${flStr})</button>`;
           }).join('')
@@ -7000,6 +7020,26 @@
         }
       }
 
+      const floorBar = document.getElementById('b3d-floor-toolbar');
+      if (floorBar) floorBar.style.display = isDraw ? 'none' : '';
+
+      const drawBar = document.getElementById('b3d-draw-actions');
+      const drawStatus = document.getElementById('b3d-draw-status');
+      const drawFinishBtn = document.getElementById('btn-b3d-draw-finish');
+      const drawCancelBtn = document.getElementById('btn-b3d-draw-cancel');
+      if (drawBar) drawBar.classList.toggle('open', isDraw);
+      if (isDraw) {
+        const area = computePolyAreaMeters(b3dDraftPts);
+        const ping = Math.round(area * 0.3025 * 10) / 10;
+        if (drawStatus) {
+          drawStatus.textContent = b3dDraftPts.length >= 3
+            ? `俯視輪廓：已點 ${b3dDraftPts.length} 點 · 面積約 ${area} ㎡ (${ping} 坪)（點綠點或按完成閉合）`
+            : `白色底圖俯視繪製中：已點 ${b3dDraftPts.length} 點（至少需 3 點閉合）`;
+        }
+        if (drawFinishBtn) drawFinishBtn.style.display = b3dDraftPts.length >= 3 ? '' : 'none';
+        if (drawCancelBtn) drawCancelBtn.style.display = blds.length > 0 ? '' : 'none';
+      }
+
       const btnIso = document.getElementById('btn-b3d-iso');
       const btnFloor = document.getElementById('btn-b3d-floor');
       if (btnIso) btnIso.classList.toggle('selected', b3dView === 'iso');
@@ -7016,8 +7056,8 @@
 
       const mkBar = document.getElementById('b3d-marker-actions');
       const mk = getSelectedB3dMarker();
-      if (mkBar) mkBar.classList.toggle('open', Boolean(mk && b3dTool === 'select'));
-      if (mk && b3dTool === 'select') {
+      if (mkBar) mkBar.classList.toggle('open', Boolean(!isDraw && mk && b3dTool === 'select'));
+      if (!isDraw && mk && b3dTool === 'select') {
         const meta = B3D_MARKER_META[mk.type] || { name: mk.type };
         const tEl = document.getElementById('b3d-sel-title');
         const lEl = document.getElementById('b3d-marker-label');
@@ -7246,16 +7286,106 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
 
-      if (!bld || !Array.isArray(bld.footprintWorld) || bld.footprintWorld.length < 3) {
+      if (viewMode === 'draw') {
+        const pxPerM = 20;
+        const step2m = pxPerM * 2;
+        const cx = w / 2, cy = h / 2;
+        ctx.save();
+        ctx.strokeStyle = '#eef2f4';
+        ctx.lineWidth = 1;
+        for (let x = cx % step2m; x < w; x += step2m) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = cy % step2m; y < h; y += step2m) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#d6dfe4';
+        ctx.lineWidth = 1.4;
+        for (let x = cx % (pxPerM * 10); x < w; x += pxPerM * 10) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = cy % (pxPerM * 10); y < h; y += pxPerM * 10) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+        ctx.restore();
+
+        // 上方操作說明條
+        ctx.save();
+        const hint = '✏️ 獨立白色底圖俯視繪製（每小格 2m · 依序點選角點，點第 1 個綠點或按「完成閉合」即可設樓層）';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        const htw = Math.min(w - 28, ctx.measureText(hint).width + 18);
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.fillRect(14, 12, htw, 28);
+        ctx.strokeStyle = '#1565c0';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(14, 12, htw, 28);
+        ctx.fillStyle = '#111111';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(hint, 23, 26, w - 44);
+        ctx.restore();
+
+        if (b3dDraftPts.length > 0) {
+          const sPts = b3dDraftPts.map(function (p) { return { x: cx + p.x * pxPerM, y: cy + p.y * pxPerM }; });
+          ctx.save();
+          ctx.strokeStyle = '#1565c0';
+          ctx.lineWidth = 3;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sPts[0].x, sPts[0].y);
+          for (let i = 1; i < sPts.length; i++) ctx.lineTo(sPts[i].x, sPts[i].y);
+          if (sPts.length >= 3) {
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(21, 101, 192, 0.14)';
+            ctx.fill();
+          }
+          ctx.stroke();
+
+          ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const edgeCount = sPts.length >= 3 ? sPts.length : sPts.length - 1;
+          for (let i = 0; i < edgeCount; i++) {
+            const a = b3dDraftPts[i], b2 = b3dDraftPts[(i + 1) % b3dDraftPts.length];
+            const sa = sPts[i], sb = sPts[(i + 1) % sPts.length];
+            const len = Math.round(Math.hypot(b2.x - a.x, b2.y - a.y) * 10) / 10;
+            if (len > 0.2) {
+              const mx = (sa.x + sb.x) / 2, my = (sa.y + sb.y) / 2;
+              const txt = `${len}m`;
+              const tw = ctx.measureText(txt).width;
+              ctx.fillStyle = 'rgba(255,255,255,0.92)';
+              ctx.fillRect(mx - tw / 2 - 3, my - 9, tw + 6, 18);
+              ctx.fillStyle = '#1565c0';
+              ctx.fillText(txt, mx, my);
+            }
+          }
+
+          sPts.forEach(function (sp, idx) {
+            ctx.fillStyle = idx === 0 && sPts.length >= 3 ? '#2e7d32' : '#1565c0';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, idx === 0 && sPts.length >= 3 ? 11 : 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+          ctx.restore();
+        }
+        return;
+      }
+
+      const localPts = getBuildingLocalPts(bld);
+      if (!bld || localPts.length < 3) {
         ctx.fillStyle = '#444444';
         ctx.font = 'bold 16px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('尚未建立立體建物：請點上方「＋ 新增建物」或切回「2D 現場圖」點「🏢 建物輪廓」描繪建築外形', w / 2, h / 2);
+        ctx.fillText('尚未建立立體建物：請點上方「＋ 新增建物」在白色底圖繪製建物形狀', w / 2, h / 2);
         return;
       }
 
-      const areaM2 = computePolyAreaMeters(getBuildingLocalPts(bld));
+      const areaM2 = computePolyAreaMeters(localPts);
 
       if (viewMode === 'floor') {
         const proj = buildFloorProjector(bld, w, h);
@@ -7551,6 +7681,26 @@
         const rect = canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
+
+        if (b3dView === 'draw') {
+          const pxPerM = 20;
+          const cx = rect.width / 2, cy = rect.height / 2;
+          if (b3dDraftPts.length >= 3) {
+            const p0x = cx + b3dDraftPts[0].x * pxPerM;
+            const p0y = cy + b3dDraftPts[0].y * pxPerM;
+            if (Math.hypot(x - p0x, y - p0y) <= 24) {
+              finishB3dFootprint();
+              return;
+            }
+          }
+          const mx = Math.round(((x - cx) / pxPerM) * 2) / 2;
+          const my = Math.round(((y - cy) / pxPerM) * 2) / 2;
+          b3dDraftPts.push({ x: mx, y: my });
+          updateBuilding3dUiControls();
+          renderBuilding3dCanvas();
+          return;
+        }
+
         const b = getActiveBuilding();
         if (!b) return;
 
