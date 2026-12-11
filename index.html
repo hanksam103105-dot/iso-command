@@ -1106,7 +1106,7 @@
         <div class="panel-head">
           <h2 class="panel-title">災害現場手繪平面圖（iPad 觸控 · 約 5m 黑白比例尺）</h2>
           <div class="chip-group">
-            <span class="status-pill" id="sketch-mode-pill">🗺 移動/縮放底圖中</span>
+            <span class="status-pill" id="sketch-mode-pill">🗺 移動/縮放/旋轉底圖中</span>
             <button type="button" class="btn btn-sm" id="btn-sketch-fullscreen" onclick="toggleSketchFullscreen()">⛶ 全螢幕</button>
           </div>
         </div>
@@ -1124,6 +1124,9 @@
             <button type="button" class="btn btn-sm" onclick="adjustSketchZoom(-0.5)">－</button>
             <span class="status-pill" id="sketch-scale-readout">比例尺 ≈ 5m</span>
             <button type="button" class="btn btn-sm" onclick="adjustSketchZoom(0.5)">＋</button>
+            <button type="button" class="btn btn-sm" title="整張地圖逆時針轉15°" onclick="adjustSketchMapRotation(-15)">↺</button>
+            <button type="button" class="btn btn-sm" id="sketch-rot-readout" title="點擊回正北 (0°)" onclick="resetSketchMapRotation()">🧭 正北</button>
+            <button type="button" class="btn btn-sm" title="整張地圖順時針轉15°" onclick="adjustSketchMapRotation(15)">↻</button>
             <button type="button" class="btn btn-positive btn-sm" id="btn-sketch-lock" onclick="toggleSketchLock()">✏️ 鎖定底圖開始手繪</button>
           </div>
 
@@ -1734,6 +1737,7 @@
         lat: 24.1477,
         lon: 120.6736,
         zoom: 19.8,
+        rotation: 0,
         basemap: 'emap',
         locked: false,
         hasDrawn: false,
@@ -1973,6 +1977,7 @@
           lat: typeof sk.lat === 'number' ? sk.lat : 24.1477,
           lon: typeof sk.lon === 'number' ? sk.lon : 120.6736,
           zoom: typeof sk.zoom === 'number' ? sk.zoom : 19.8,
+          rotation: typeof sk.rotation === 'number' ? (((sk.rotation % 360) + 360) % 360) : 0,
           basemap: (sk.basemap === 'osm' || sk.basemap === 'sat' || sk.basemap === 'blank') ? sk.basemap : 'emap',
           locked: Boolean(sk.locked),
           hasDrawn: Boolean(sk.hasDrawn || (sk.strokes && sk.strokes.length) || (sk.shapes && sk.shapes.length) || (sk.icons && sk.icons.length)),
@@ -3876,15 +3881,150 @@
 
     const tileCache = new Map();
     let frozenBaseImg = null;
+    let frozenBaseKey = '';
     let activePointers = new Map();
     let sketchDragMode = '';
     let sketchDragStart = null;
     let sketchCurrentStroke = null;
     let sketchPreviewShape = null;
     let sketchPinchStartDist = 0;
+    let sketchPinchStartAngle = 0;
     let sketchPinchStartZoom = 19.5;
+    let sketchPinchStartRot = 0;
+    let sketchPinchAnchorWorld = null;
+    let sketchShapeDragAnchor = null;
     let sketchPanStartLatLon = null;
     let sketchExportDebounce = null;
+
+    function latLonToMerc(lat, lon) {
+      const u = (lon + 180) / 360;
+      const sinLat = Math.max(-0.9999, Math.min(0.9999, Math.sin(lat * Math.PI / 180)));
+      const v = 0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI);
+      return { u: u, v: v };
+    }
+
+    function mercToLatLon(u, v) {
+      const lon = u * 360 - 180;
+      const n = Math.PI - 2 * Math.PI * v;
+      const lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+      return { lat: lat, lon: lon };
+    }
+
+    function getSketchCamera(w, h) {
+      const sk = appState.sketch;
+      const zoom = typeof sk.zoom === 'number' ? sk.zoom : 19.8;
+      const scale = 256 * Math.pow(2, zoom);
+      const centerM = latLonToMerc(sk.lat, sk.lon);
+      const rotDeg = (((sk.rotation || 0) % 360) + 360) % 360;
+      const rad = (rotDeg * Math.PI) / 180;
+      return {
+        w: w,
+        h: h,
+        zoom: zoom,
+        scale: scale,
+        cu: centerM.u,
+        cv: centerM.v,
+        rotDeg: rotDeg,
+        rad: rad,
+        cos: Math.cos(rad),
+        sin: Math.sin(rad)
+      };
+    }
+
+    function worldToScreen(u, v, cam) {
+      const wx = (u - cam.cu) * cam.scale;
+      const wy = (v - cam.cv) * cam.scale;
+      return {
+        x: cam.w / 2 + wx * cam.cos - wy * cam.sin,
+        y: cam.h / 2 + wx * cam.sin + wy * cam.cos
+      };
+    }
+
+    function screenToWorld(sx, sy, cam) {
+      const dx = sx - cam.w / 2;
+      const dy = sy - cam.h / 2;
+      const wx = dx * cam.cos + dy * cam.sin;
+      const wy = -dx * cam.sin + dy * cam.cos;
+      return {
+        u: cam.cu + wx / cam.scale,
+        v: cam.cv + wy / cam.scale
+      };
+    }
+
+    function getBasemapCacheKey(w, h) {
+      const sk = appState.sketch;
+      const rotDeg = (((sk.rotation || 0) % 360) + 360) % 360;
+      return `${sk.basemap}|${sk.lat.toFixed(7)}|${sk.lon.toFixed(7)}|${sk.zoom.toFixed(3)}|${rotDeg.toFixed(1)}|${Math.round(w)}x${Math.round(h)}`;
+    }
+
+    function invalidateFrozenBasemap() {
+      frozenBaseImg = null;
+      frozenBaseKey = '';
+    }
+
+    function ensureSketchWorldCoords(cam) {
+      const sk = appState.sketch;
+      let migrated = false;
+
+      (sk.icons || []).forEach(function (ic) {
+        if (typeof ic.u !== 'number' || typeof ic.v !== 'number') {
+          const wp = screenToWorld((ic.x || 0.5) * cam.w, (ic.y || 0.5) * cam.h, cam);
+          ic.u = wp.u;
+          ic.v = wp.v;
+          ic.refZoom = typeof ic.refZoom === 'number' ? ic.refZoom : cam.zoom;
+          migrated = true;
+        }
+      });
+
+      (sk.strokes || []).forEach(function (st) {
+        if (st.coordSpace !== 'world' && Array.isArray(st.pts)) {
+          st.pts = st.pts.map(function (pt) {
+            const wp = screenToWorld(pt[0] * cam.w, pt[1] * cam.h, cam);
+            return [wp.u, wp.v];
+          });
+          st.coordSpace = 'world';
+          st.refZoom = typeof st.refZoom === 'number' ? st.refZoom : cam.zoom;
+          migrated = true;
+        }
+      });
+
+      (sk.shapes || []).forEach(function (sh) {
+        if (sh.coordSpace !== 'world') {
+          if (sh.type === 'rect' || sh.type === 'dashedRect') {
+            const cx = ((sh.x1 + sh.x2) / 2) * cam.w;
+            const cy = ((sh.y1 + sh.y2) / 2) * cam.h;
+            const wp = screenToWorld(cx, cy, cam);
+            sh.cu = wp.u;
+            sh.cv = wp.v;
+            sh.hw = (Math.abs(sh.x2 - sh.x1) * cam.w) / (2 * cam.scale);
+            sh.hh = (Math.abs(sh.y2 - sh.y1) * cam.h) / (2 * cam.scale);
+          } else if (sh.type === 'circle') {
+            const wp = screenToWorld(sh.x1 * cam.w, sh.y1 * cam.h, cam);
+            const rPx = Math.hypot((sh.x2 - sh.x1) * cam.w, (sh.y2 - sh.y1) * cam.h);
+            sh.cu = wp.u;
+            sh.cv = wp.v;
+            sh.rWorld = rPx / cam.scale;
+          } else if (sh.type === 'polygon' && Array.isArray(sh.pts)) {
+            sh.pts = sh.pts.map(function (pt) {
+              const wp = screenToWorld(pt[0] * cam.w, pt[1] * cam.h, cam);
+              return [wp.u, wp.v];
+            });
+          } else if (sh.type === 'hose' || sh.type === 'arrow') {
+            const p1 = screenToWorld(sh.x1 * cam.w, sh.y1 * cam.h, cam);
+            const p2 = screenToWorld(sh.x2 * cam.w, sh.y2 * cam.h, cam);
+            sh.u1 = p1.u;
+            sh.v1 = p1.v;
+            sh.u2 = p2.u;
+            sh.v2 = p2.v;
+          }
+          sh.coordSpace = 'world';
+          sh.refZoom = typeof sh.refZoom === 'number' ? sh.refZoom : cam.zoom;
+          migrated = true;
+        }
+      });
+
+      if (migrated) persistState({ skipPush: true });
+    }
 
     function latLonToWorldPx(lat, lon, zoom) {
       const scale = 256 * Math.pow(2, zoom);
@@ -4015,17 +4155,18 @@
       }
     }
 
-    function drawBackgroundLayer(ctx, w, h) {
+    function drawBackgroundLayer(ctx, w, h, cam) {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, w, h);
 
       const sk = appState.sketch;
+      const camera = cam || getSketchCamera(w, h);
       if (sk.basemap === 'blank') {
-        drawSubtleMeterGrid(ctx, w, h);
+        drawSubtleMeterGrid(ctx, w, h, camera);
         return;
       }
 
-      if (sk.locked && frozenBaseImg) {
+      if (sk.locked && frozenBaseImg && (frozenBaseKey === getBasemapCacheKey(w, h) || frozenBaseKey === '__saved_offline__')) {
         ctx.drawImage(frozenBaseImg, 0, 0, w, h);
         return;
       }
@@ -4033,15 +4174,16 @@
       const intZoom = Math.min(19, Math.max(15, Math.floor(sk.zoom)));
       const scaleFactor = Math.pow(2, sk.zoom - intZoom);
       const centerPx = latLonToWorldPx(sk.lat, sk.lon, intZoom);
-      const halfW = (w / 2) / scaleFactor;
-      const halfH = (h / 2) / scaleFactor;
-      const minTx = Math.floor((centerPx.x - halfW) / 256);
-      const maxTx = Math.floor((centerPx.x + halfW) / 256);
-      const minTy = Math.floor((centerPx.y - halfH) / 256);
-      const maxTy = Math.floor((centerPx.y + halfH) / 256);
+      const halfDiag = Math.hypot(w / 2, h / 2) / scaleFactor;
+      const minTx = Math.floor((centerPx.x - halfDiag) / 256);
+      const maxTx = Math.floor((centerPx.x + halfDiag) / 256);
+      const minTy = Math.floor((centerPx.y - halfDiag) / 256);
+      const maxTy = Math.floor((centerPx.y + halfDiag) / 256);
       const maxTiles = Math.pow(2, intZoom);
 
       ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(camera.rad);
       ctx.imageSmoothingEnabled = true;
       for (let tx = minTx; tx <= maxTx; tx++) {
         for (let ty = minTy; ty <= maxTy; ty++) {
@@ -4051,9 +4193,9 @@
           while (entry && entry.status === 'fallback' && entry.fallbackEntry) {
             entry = entry.fallbackEntry;
           }
-          const dx = (w / 2) + (tx * 256 - centerPx.x) * scaleFactor;
-          const dy = (h / 2) + (ty * 256 - centerPx.y) * scaleFactor;
-          const dw = 256 * scaleFactor + 0.6;
+          const dx = (tx * 256 - centerPx.x) * scaleFactor;
+          const dy = (ty * 256 - centerPx.y) * scaleFactor;
+          const dw = 256 * scaleFactor + 0.8;
           if (entry && entry.status === 'ready' && entry.canvas) {
             ctx.drawImage(entry.canvas, dx, dy, dw, dw);
           } else {
@@ -4065,18 +4207,22 @@
       ctx.restore();
     }
 
-    function drawSubtleMeterGrid(ctx, w, h) {
+    function drawSubtleMeterGrid(ctx, w, h, cam) {
       const sk = appState.sketch;
+      const camera = cam || getSketchCamera(w, h);
       const mpp = getMetersPerPixel(sk.lat, sk.zoom);
       const stepPx = Math.max(24, 5 / mpp);
+      const halfDiag = Math.hypot(w / 2, h / 2) + stepPx;
       ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(camera.rad);
       ctx.strokeStyle = '#e5e9ec';
       ctx.lineWidth = 1;
-      for (let x = 0; x < w; x += stepPx) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      for (let x = -Math.ceil(halfDiag / stepPx) * stepPx; x <= halfDiag; x += stepPx) {
+        ctx.beginPath(); ctx.moveTo(x, -halfDiag); ctx.lineTo(x, halfDiag); ctx.stroke();
       }
-      for (let y = 0; y < h; y += stepPx) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      for (let y = -Math.ceil(halfDiag / stepPx) * stepPx; y <= halfDiag; y += stepPx) {
+        ctx.beginPath(); ctx.moveTo(-halfDiag, y); ctx.lineTo(halfDiag, y); ctx.stroke();
       }
       ctx.restore();
     }
@@ -4089,25 +4235,24 @@
       return `rgba(${r},${g},${b},${alpha})`;
     }
 
-    function drawVectorShape(ctx, sh, w, h, isSelected) {
+    function drawVectorShape(ctx, sh, cam, isSelected) {
       ctx.save();
+      const zoomScale = Math.pow(2, cam.zoom - (sh.refZoom || 19.8));
+      const strokeW = Math.max(1.2, Math.min(48, (sh.width || 4) * zoomScale));
       ctx.strokeStyle = sh.color || '#e53935';
-      ctx.lineWidth = sh.width || 4;
+      ctx.lineWidth = strokeW;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
       if (sh.type === 'rect' || sh.type === 'dashedRect') {
-        const rx = Math.min(sh.x1, sh.x2) * w;
-        const ry = Math.min(sh.y1, sh.y2) * h;
-        const rw = Math.abs(sh.x2 - sh.x1) * w;
-        const rh = Math.abs(sh.y2 - sh.y1) * h;
-        const cx = rx + rw / 2;
-        const cy = ry + rh / 2;
-        const rad = ((sh.rotation || 0) * Math.PI) / 180;
-        ctx.translate(cx, cy);
+        const c = worldToScreen(sh.cu, sh.cv, cam);
+        const rw = (sh.hw || 0) * 2 * cam.scale;
+        const rh = (sh.hh || 0) * 2 * cam.scale;
+        const rad = (((sh.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
+        ctx.translate(c.x, c.y);
         ctx.rotate(rad);
         ctx.fillStyle = hexToRgba(sh.color, 0.16);
-        if (sh.type === 'dashedRect') ctx.setLineDash([12, 8]);
+        if (sh.type === 'dashedRect') ctx.setLineDash([Math.max(4, 12 * zoomScale), Math.max(3, 8 * zoomScale)]);
         ctx.fillRect(-rw / 2, -rh / 2, rw, rh);
         ctx.strokeRect(-rw / 2, -rh / 2, rw, rh);
         if (isSelected) {
@@ -4130,12 +4275,11 @@
           ctx.stroke();
         }
       } else if (sh.type === 'circle') {
-        const x1 = sh.x1 * w, y1 = sh.y1 * h;
-        const x2 = sh.x2 * w, y2 = sh.y2 * h;
-        const radius = Math.hypot(x2 - x1, y2 - y1);
+        const c = worldToScreen(sh.cu, sh.cv, cam);
+        const radius = (sh.rWorld || 0) * cam.scale;
         ctx.fillStyle = hexToRgba(sh.color, 0.14);
         ctx.beginPath();
-        ctx.arc(x1, y1, radius, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, radius, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         if (isSelected) {
@@ -4143,18 +4287,19 @@
           ctx.strokeStyle = '#63c7d6';
           ctx.lineWidth = 2.5;
           ctx.beginPath();
-          ctx.arc(x1, y1, radius + 5, 0, Math.PI * 2);
+          ctx.arc(c.x, c.y, radius + 5, 0, Math.PI * 2);
           ctx.stroke();
         }
       } else if (sh.type === 'polygon') {
         const pts = sh.pts || [];
         if (pts.length >= 2) {
+          const sPts = pts.map(function (pt) { return worldToScreen(pt[0], pt[1], cam); });
           ctx.fillStyle = hexToRgba(sh.color, 0.16);
-          if (sh.dashed) ctx.setLineDash([12, 8]);
+          if (sh.dashed) ctx.setLineDash([Math.max(4, 12 * zoomScale), Math.max(3, 8 * zoomScale)]);
           ctx.beginPath();
-          ctx.moveTo(pts[0][0] * w, pts[0][1] * h);
-          for (let i = 1; i < pts.length; i++) {
-            ctx.lineTo(pts[i][0] * w, pts[i][1] * h);
+          ctx.moveTo(sPts[0].x, sPts[0].y);
+          for (let i = 1; i < sPts.length; i++) {
+            ctx.lineTo(sPts[i].x, sPts[i].y);
           }
           ctx.closePath();
           ctx.fill();
@@ -4165,20 +4310,21 @@
             ctx.lineWidth = 2.5;
             ctx.stroke();
             ctx.setLineDash([]);
-            pts.forEach(function (pt) {
+            sPts.forEach(function (sp) {
               ctx.fillStyle = '#1565c0';
               ctx.beginPath();
-              ctx.arc(pt[0] * w, pt[1] * h, 5, 0, Math.PI * 2);
+              ctx.arc(sp.x, sp.y, 5, 0, Math.PI * 2);
               ctx.fill();
             });
           }
         }
       } else if (sh.type === 'hose') {
-        const x1 = sh.x1 * w, y1 = sh.y1 * h;
-        const x2 = sh.x2 * w, y2 = sh.y2 * h;
+        const p1 = worldToScreen(sh.u1, sh.v1, cam);
+        const p2 = worldToScreen(sh.u2, sh.v2, cam);
+        const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
         const angle = Math.atan2(y2 - y1, x2 - x1);
-        const hoseW = Math.max(6, (sh.width || 5) + 2);
-        const head = Math.max(15, hoseW * 2.2);
+        const hoseW = Math.max(2, Math.min(28, ((sh.width || 5) + 2) * zoomScale));
+        const head = Math.max(8, Math.min(40, hoseW * 2.2));
         ctx.strokeStyle = sh.color || '#1565c0';
         ctx.lineWidth = hoseW;
         ctx.beginPath();
@@ -4188,8 +4334,8 @@
 
         // 水線內層白色虛線條紋
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(2, hoseW * 0.35);
-        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = Math.max(1, hoseW * 0.35);
+        ctx.setLineDash([Math.max(3, 8 * zoomScale), Math.max(2.5, 6 * zoomScale)]);
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -4199,9 +4345,9 @@
         // 起點接頭圓點 + 終點瞄子箭頭
         ctx.fillStyle = sh.color || '#1565c0';
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = Math.max(1, 2 * Math.min(1.5, zoomScale));
         ctx.beginPath();
-        ctx.arc(x1, y1, 6, 0, Math.PI * 2);
+        ctx.arc(x1, y1, Math.max(3, 6 * Math.min(2, zoomScale)), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
@@ -4215,7 +4361,7 @@
 
         const lenPx = Math.hypot(x2 - x1, y2 - y1);
         if (lenPx > 28) {
-          const mpp = getMetersPerPixel(appState.sketch.lat, appState.sketch.zoom);
+          const mpp = getMetersPerPixel(appState.sketch.lat, cam.zoom);
           const lenM = Math.round(lenPx * mpp);
           const lbl = `水線 ${lenM}m`;
           const mx = (x1 + x2) / 2;
@@ -4243,10 +4389,11 @@
           ctx.stroke();
         }
       } else if (sh.type === 'arrow') {
-        const x1 = sh.x1 * w, y1 = sh.y1 * h;
-        const x2 = sh.x2 * w, y2 = sh.y2 * h;
+        const p1 = worldToScreen(sh.u1, sh.v1, cam);
+        const p2 = worldToScreen(sh.u2, sh.v2, cam);
+        const x1 = p1.x, y1 = p1.y, x2 = p2.x, y2 = p2.y;
         const angle = Math.atan2(y2 - y1, x2 - x1);
-        const head = Math.max(14, (sh.width || 4) * 3.2);
+        const head = Math.max(8, Math.min(40, Math.max(14, (sh.width || 4) * 3.2) * zoomScale));
         ctx.beginPath();
         ctx.moveTo(x1, y1);
         ctx.lineTo(x2, y2);
@@ -4270,7 +4417,7 @@
       ctx.restore();
     }
 
-    function drawActivePolygonPreview(ctx, poly, w, h) {
+    function drawActivePolygonPreview(ctx, poly, cam) {
       if (!poly || !poly.pts || poly.pts.length === 0) return;
       ctx.save();
       ctx.strokeStyle = sketchColor;
@@ -4279,12 +4426,13 @@
       ctx.lineJoin = 'round';
       if (poly.dashed) ctx.setLineDash([12, 8]);
 
+      const sPts = poly.pts.map(function (pt) { return worldToScreen(pt[0], pt[1], cam); });
       ctx.beginPath();
-      ctx.moveTo(poly.pts[0][0] * w, poly.pts[0][1] * h);
-      for (let i = 1; i < poly.pts.length; i++) {
-        ctx.lineTo(poly.pts[i][0] * w, poly.pts[i][1] * h);
+      ctx.moveTo(sPts[0].x, sPts[0].y);
+      for (let i = 1; i < sPts.length; i++) {
+        ctx.lineTo(sPts[i].x, sPts[i].y);
       }
-      if (poly.pts.length >= 3) {
+      if (sPts.length >= 3) {
         ctx.closePath();
         ctx.fillStyle = hexToRgba(sketchColor, 0.14);
         ctx.fill();
@@ -4292,39 +4440,42 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      poly.pts.forEach(function (pt, idx) {
-        ctx.fillStyle = idx === 0 && poly.pts.length >= 3 ? '#2e7d32' : sketchColor;
+      sPts.forEach(function (sp, idx) {
+        ctx.fillStyle = idx === 0 && sPts.length >= 3 ? '#2e7d32' : sketchColor;
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(pt[0] * w, pt[1] * h, idx === 0 && poly.pts.length >= 3 ? 10 : 6, 0, Math.PI * 2);
+        ctx.arc(sp.x, sp.y, idx === 0 && sPts.length >= 3 ? 10 : 6, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       });
       ctx.restore();
     }
 
-    function drawVectorStroke(ctx, st, w, h) {
+    function drawVectorStroke(ctx, st, cam) {
       if (!st.pts || st.pts.length === 0) return;
+      const zoomScale = Math.pow(2, cam.zoom - (st.refZoom || 19.8));
+      const strokeW = Math.max(1.2, Math.min(48, (st.width || 4) * zoomScale));
+      const sPts = st.pts.map(function (pt) { return worldToScreen(pt[0], pt[1], cam); });
       ctx.save();
       ctx.strokeStyle = st.color || '#e53935';
-      ctx.lineWidth = st.width || 4;
+      ctx.lineWidth = strokeW;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.beginPath();
-      if (st.pts.length === 1) {
-        ctx.arc(st.pts[0][0] * w, st.pts[0][1] * h, (st.width || 4) / 2, 0, Math.PI * 2);
+      if (sPts.length === 1) {
+        ctx.arc(sPts[0].x, sPts[0].y, strokeW / 2, 0, Math.PI * 2);
         ctx.fillStyle = st.color || '#e53935';
         ctx.fill();
       } else {
-        ctx.moveTo(st.pts[0][0] * w, st.pts[0][1] * h);
-        for (let i = 1; i < st.pts.length - 1; i++) {
-          const xc = ((st.pts[i][0] + st.pts[i + 1][0]) / 2) * w;
-          const yc = ((st.pts[i][1] + st.pts[i + 1][1]) / 2) * h;
-          ctx.quadraticCurveTo(st.pts[i][0] * w, st.pts[i][1] * h, xc, yc);
+        ctx.moveTo(sPts[0].x, sPts[0].y);
+        for (let i = 1; i < sPts.length - 1; i++) {
+          const xc = (sPts[i].x + sPts[i + 1].x) / 2;
+          const yc = (sPts[i].y + sPts[i + 1].y) / 2;
+          ctx.quadraticCurveTo(sPts[i].x, sPts[i].y, xc, yc);
         }
-        const last = st.pts[st.pts.length - 1];
-        ctx.lineTo(last[0] * w, last[1] * h);
+        const last = sPts[sPts.length - 1];
+        ctx.lineTo(last.x, last.y);
         ctx.stroke();
       }
       ctx.restore();
@@ -4350,12 +4501,14 @@
       '4面': { glyph: '4面', bg: '#111111', shape: 'rect' }
     };
 
-    function drawTacticalIcon(ctx, ic, w, h, isSelected) {
-      const x = ic.x * w;
-      const y = ic.y * h;
-      const sc = ic.scale || 1;
+    function drawTacticalIcon(ctx, ic, cam, isSelected) {
+      const pos = worldToScreen(ic.u, ic.v, cam);
+      const x = pos.x;
+      const y = pos.y;
+      const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
+      const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
       const r = 18 * sc;
-      const rotRad = ((ic.rotation || 0) * Math.PI) / 180;
+      const rotRad = (((ic.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
       const spec = ICON_BADGE_MAP[ic.type] || { glyph: ic.type.slice(0, 2), bg: '#111111', shape: 'circle' };
       const fill = ic.color || spec.bg;
       const fg = spec.fg || '#ffffff';
@@ -4408,7 +4561,7 @@
 
         ctx.fillStyle = '#1565c0';
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = Math.max(1, 2 * Math.min(1.5, sc));
         ctx.beginPath();
         ctx.moveTo(0, -len * 1.08);
         ctx.lineTo(13 * sc, -len * 0.25);
@@ -4420,10 +4573,10 @@
       } else {
         ctx.fillStyle = fill;
         ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = Math.max(1, 2.5 * Math.min(1.5, sc));
         ctx.beginPath();
         if (spec.shape === 'rect') {
-          ctx.roundRect ? ctx.roundRect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7, 5) : ctx.rect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7);
+          ctx.roundRect ? ctx.roundRect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7, 5 * sc) : ctx.rect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7);
         } else if (spec.shape === 'diamond') {
           ctx.moveTo(0, -r * 1.15);
           ctx.lineTo(r * 1.15, 0);
@@ -4442,26 +4595,28 @@
         ctx.stroke();
 
         ctx.fillStyle = fg;
-        ctx.font = `bold ${Math.round(13 * sc)}px "Noto Sans TC", sans-serif`;
+        ctx.font = `bold ${Math.max(8, Math.round(13 * sc))}px "Noto Sans TC", sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(spec.glyph, 0, spec.shape === 'triangle' ? 4 : 1);
+        ctx.fillText(spec.glyph, 0, spec.shape === 'triangle' ? 4 * sc : 1);
       }
       ctx.restore();
 
       const labelText = ic.label || ic.type;
-      ctx.font = `bold ${Math.round(12 * sc)}px "Noto Sans TC", sans-serif`;
+      const lblFontPx = Math.max(9, Math.round(12 * sc));
+      ctx.font = `bold ${lblFontPx}px "Noto Sans TC", sans-serif`;
       const tw = ctx.measureText(labelText).width;
-      const boxY = (ic.type === '風向' ? r * 1.65 : r) + 5;
+      const boxY = (ic.type === '風向' ? r * 1.65 : r) + 4 * sc;
+      const boxH = Math.max(13, 17 * sc);
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillRect(-tw / 2 - 5, boxY, tw + 10, 17 * sc);
+      ctx.fillRect(-tw / 2 - 4, boxY, tw + 8, boxH);
       ctx.strokeStyle = '#222222';
       ctx.lineWidth = 1;
-      ctx.strokeRect(-tw / 2 - 5, boxY, tw + 10, 17 * sc);
+      ctx.strokeRect(-tw / 2 - 4, boxY, tw + 8, boxH);
       ctx.fillStyle = '#111111';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, 0, boxY + 9 * sc);
+      ctx.fillText(labelText, 0, boxY + boxH / 2 + 0.5);
 
       ctx.restore();
     }
@@ -4499,33 +4654,70 @@
       ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
       ctx.fillText(`比例尺 ${barMeters} 公尺`, bx, by - 5);
 
-      // 右上角指北針 (N)
-      const nx = w - 38;
-      const ny = 40;
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      // 右上角可旋轉指北針 (N 隨整張圖旋轉)
+      const nx = w - 42;
+      const ny = 42;
+      const mapRotDeg = (((sk.rotation || 0) % 360) + 360) % 360;
+      const mapRotRad = (mapRotDeg * Math.PI) / 180;
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
       ctx.beginPath();
-      ctx.arc(nx, ny, 24, 0, Math.PI * 2);
+      ctx.arc(nx, ny, 28, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#111111';
       ctx.lineWidth = 2;
       ctx.stroke();
+
+      ctx.save();
+      ctx.translate(nx, ny);
+      ctx.rotate(mapRotRad);
+      // 北向紅針
       ctx.fillStyle = '#e53935';
       ctx.beginPath();
-      ctx.moveTo(nx, ny - 16);
-      ctx.lineTo(nx + 7, ny + 4);
-      ctx.lineTo(nx, ny);
+      ctx.moveTo(0, -14);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(-6, 0);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#111111';
+      // 南向深灰針
+      ctx.fillStyle = '#222222';
       ctx.beginPath();
-      ctx.moveTo(nx, ny - 16);
-      ctx.lineTo(nx - 7, ny + 4);
-      ctx.lineTo(nx, ny);
+      ctx.moveTo(0, 14);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(-6, 0);
       ctx.closePath();
       ctx.fill();
+      // 中心軸點
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2, 0, Math.PI * 2);
+      ctx.fill();
+      // N 字保持直立並貼於紅針端點外側
+      ctx.save();
+      ctx.translate(0, -21);
+      ctx.rotate(-mapRotRad);
+      ctx.fillStyle = '#c62828';
       ctx.font = 'bold 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('N', nx, ny + 17);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N', 0, 0);
+      ctx.restore();
+      ctx.restore();
+
+      const rotDisplay = Math.round(mapRotDeg) % 360;
+      if (rotDisplay !== 0) {
+        const rotTxt = `旋轉 ${rotDisplay}°`;
+        ctx.font = 'bold 11px "Noto Sans TC", sans-serif';
+        const rtw = ctx.measureText(rotTxt).width;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillRect(nx - rtw / 2 - 5, ny + 32, rtw + 10, 18);
+        ctx.strokeStyle = '#333333';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(nx - rtw / 2 - 5, ny + 32, rtw + 10, 18);
+        ctx.fillStyle = '#111111';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(rotTxt, nx, ny + 41);
+      }
 
       // 右下角簡報資訊摘要條
       const b = appState.briefing;
@@ -4533,6 +4725,7 @@
       if (infoText) {
         ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'right';
+        ctx.textBaseline = 'alphabetic';
         const tw = Math.min(w - 150, ctx.measureText(infoText).width);
         ctx.fillStyle = 'rgba(255,255,255,0.9)';
         ctx.fillRect(w - pad - tw - 12, h - pad - 24, tw + 12, 24);
@@ -4549,34 +4742,38 @@
       const h = sketchCanvas.height / dpr;
       if (w < 10 || h < 10) return;
 
+      const cam = getSketchCamera(w, h);
+      ensureSketchWorldCoords(cam);
+
       sketchCtx.save();
       sketchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      drawBackgroundLayer(sketchCtx, w, h);
+      drawBackgroundLayer(sketchCtx, w, h, cam);
 
       const sk = appState.sketch;
       (sk.shapes || []).forEach(function (sh, idx) {
-        drawVectorShape(sketchCtx, sh, w, h, sketchTool === 'select' && idx === sketchSelectedShapeIdx);
+        drawVectorShape(sketchCtx, sh, cam, sketchTool === 'select' && idx === sketchSelectedShapeIdx);
       });
-      if (sketchPreviewShape) drawVectorShape(sketchCtx, sketchPreviewShape, w, h, false);
-      if (sketchActivePolygon) drawActivePolygonPreview(sketchCtx, sketchActivePolygon, w, h);
+      if (sketchPreviewShape) drawVectorShape(sketchCtx, sketchPreviewShape, cam, false);
+      if (sketchActivePolygon) drawActivePolygonPreview(sketchCtx, sketchActivePolygon, cam);
       if (sketchPendingHoseStart) {
+        const hs = worldToScreen(sketchPendingHoseStart[0], sketchPendingHoseStart[1], cam);
         sketchCtx.save();
         sketchCtx.fillStyle = sketchColor;
         sketchCtx.strokeStyle = '#ffffff';
         sketchCtx.lineWidth = 2.5;
         sketchCtx.beginPath();
-        sketchCtx.arc(sketchPendingHoseStart[0] * w, sketchPendingHoseStart[1] * h, 8, 0, Math.PI * 2);
+        sketchCtx.arc(hs.x, hs.y, 8, 0, Math.PI * 2);
         sketchCtx.fill();
         sketchCtx.stroke();
         sketchCtx.restore();
       }
 
-      (sk.strokes || []).forEach(function (st) { drawVectorStroke(sketchCtx, st, w, h); });
-      if (sketchCurrentStroke) drawVectorStroke(sketchCtx, sketchCurrentStroke, w, h);
+      (sk.strokes || []).forEach(function (st) { drawVectorStroke(sketchCtx, st, cam); });
+      if (sketchCurrentStroke) drawVectorStroke(sketchCtx, sketchCurrentStroke, cam);
 
       (sk.icons || []).forEach(function (ic, idx) {
-        drawTacticalIcon(sketchCtx, ic, w, h, sketchTool === 'select' && idx === sketchSelectedIconIdx);
+        drawTacticalIcon(sketchCtx, ic, cam, sketchTool === 'select' && idx === sketchSelectedIconIdx);
       });
 
       drawTacticalOverlays(sketchCtx, w, h);
@@ -4599,30 +4796,36 @@
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = sketchCanvas.width / dpr;
       const h = sketchCanvas.height / dpr;
+      const cam = getSketchCamera(w, h);
       const off = document.createElement('canvas');
       off.width = sketchCanvas.width;
       off.height = sketchCanvas.height;
       const g = off.getContext('2d');
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawBackgroundLayer(g, w, h);
+      invalidateFrozenBasemap();
+      drawBackgroundLayer(g, w, h, cam);
       frozenBaseImg = off;
+      frozenBaseKey = getBasemapCacheKey(w, h);
       try {
         saveMediaImage(`basemap_${appState.caseId}`, off.toDataURL('image/png'));
       } catch (e) {}
     }
 
-    function computeShapeMetric(sh, w, h) {
-      const mpp = getMetersPerPixel(appState.sketch.lat, appState.sketch.zoom);
+    function computeShapeMetric(sh, camOrW, maybeH) {
       if (!sh) return null;
+      const cam = (camOrW && typeof camOrW === 'object')
+        ? camOrW
+        : getSketchCamera(camOrW || 800, maybeH || 520);
+      const mpp = getMetersPerPixel(appState.sketch.lat, cam.zoom);
       if (sh.type === 'rect' || sh.type === 'dashedRect') {
-        const wM = Math.abs(sh.x2 - sh.x1) * w * mpp;
-        const hM = Math.abs(sh.y2 - sh.y1) * h * mpp;
+        const wM = (sh.hw || 0) * 2 * cam.scale * mpp;
+        const hM = (sh.hh || 0) * 2 * cam.scale * mpp;
         const sqm = Math.round(wM * hM * 10) / 10;
         const ping = Math.round(sqm * 0.3025 * 10) / 10;
         return { kind: 'area', sqm: sqm, ping: ping, text: `${Math.round(wM)}m × ${Math.round(hM)}m = ${sqm} ㎡ (${ping} 坪)` };
       }
       if (sh.type === 'circle') {
-        const rM = Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h) * mpp;
+        const rM = (sh.rWorld || 0) * cam.scale * mpp;
         const sqm = Math.round(Math.PI * rM * rM * 10) / 10;
         const ping = Math.round(sqm * 0.3025 * 10) / 10;
         return { kind: 'area', sqm: sqm, ping: ping, text: `半徑 ${Math.round(rM * 10) / 10}m · 面積 ${sqm} ㎡ (${ping} 坪)` };
@@ -4632,14 +4835,14 @@
         for (let i = 0; i < sh.pts.length; i++) {
           const a = sh.pts[i];
           const b = sh.pts[(i + 1) % sh.pts.length];
-          sum += (a[0] * w * mpp) * (b[1] * h * mpp) - (b[0] * w * mpp) * (a[1] * h * mpp);
+          sum += (a[0] * cam.scale * mpp) * (b[1] * cam.scale * mpp) - (b[0] * cam.scale * mpp) * (a[1] * cam.scale * mpp);
         }
         const sqm = Math.round(Math.abs(sum / 2) * 10) / 10;
         const ping = Math.round(sqm * 0.3025 * 10) / 10;
         return { kind: 'area', sqm: sqm, ping: ping, text: `面積約 ${sqm} ㎡ (${ping} 坪)` };
       }
       if (sh.type === 'hose' || sh.type === 'arrow') {
-        const lenM = Math.round(Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h) * mpp * 10) / 10;
+        const lenM = Math.round(Math.hypot((sh.u2 - sh.u1) * cam.scale, (sh.v2 - sh.v1) * cam.scale) * mpp * 10) / 10;
         return { kind: 'len', lenM: lenM, text: `長度約 ${lenM} 公尺` };
       }
       return null;
@@ -4655,10 +4858,15 @@
       const sk = appState.sketch;
       const pill = document.getElementById('sketch-mode-pill');
       const lockBtn = document.getElementById('btn-sketch-lock');
-      if (pill) pill.textContent = sk.locked ? '✏️ 已鎖定底圖 · 手繪模式' : '🗺 移動/縮放底圖中';
+      const rotBtn = document.getElementById('sketch-rot-readout');
+      const rotDeg = Math.round((((sk.rotation || 0) % 360) + 360) % 360) % 360;
+      if (pill) pill.textContent = sk.locked ? '✏️ 已鎖定底圖 · 手繪模式' : '🗺 移動/縮放/旋轉底圖中';
       if (lockBtn) {
         lockBtn.textContent = sk.locked ? '🔓 解鎖移動底圖' : '✏️ 鎖定底圖開始手繪';
         lockBtn.className = sk.locked ? 'btn btn-primary btn-sm' : 'btn btn-positive btn-sm';
+      }
+      if (rotBtn) {
+        rotBtn.textContent = rotDeg === 0 ? '🧭 正北' : `🧭 ${rotDeg}°`;
       }
       ['emap', 'osm', 'sat', 'blank'].forEach(function (bm) {
         const el = document.getElementById(`bm-${bm}`);
@@ -4851,7 +5059,7 @@
       appState.sketch.zoom = loc.precise ? 19.8 : 18.5;
       if (appState.sketch.locked) {
         appState.sketch.locked = false;
-        frozenBaseImg = null;
+        invalidateFrozenBasemap();
       }
       updateSketchUiControls();
       renderSketchCanvas();
@@ -4869,7 +5077,7 @@
         appState.sketch.lon = pos.coords.longitude;
         appState.sketch.zoom = 19.8;
         appState.sketch.locked = false;
-        frozenBaseImg = null;
+        invalidateFrozenBasemap();
         updateSketchUiControls();
         renderSketchCanvas();
         persistState({ skipPush: true });
@@ -4881,7 +5089,7 @@
 
     function setSketchBasemap(bm) {
       appState.sketch.basemap = bm;
-      frozenBaseImg = null;
+      invalidateFrozenBasemap();
       if (appState.sketch.locked) {
         renderSketchCanvas();
         captureFrozenBasemap();
@@ -4892,13 +5100,31 @@
     }
 
     function adjustSketchZoom(delta) {
-      if (appState.sketch.locked) {
-        showToast(`請先解鎖底圖再調整縮放`, `warn`);
-        return;
-      }
       appState.sketch.zoom = Math.min(20.5, Math.max(16, appState.sketch.zoom + delta));
+      invalidateFrozenBasemap();
       renderSketchCanvas();
+      scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
+    }
+
+    function adjustSketchMapRotation(deltaDeg) {
+      const cur = typeof appState.sketch.rotation === 'number' ? appState.sketch.rotation : 0;
+      appState.sketch.rotation = (((cur + deltaDeg) % 360) + 360) % 360;
+      invalidateFrozenBasemap();
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+    }
+
+    function resetSketchMapRotation() {
+      appState.sketch.rotation = 0;
+      invalidateFrozenBasemap();
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+      showToast(`已將地圖與指北針轉回正北 (0°)`, `ok`);
     }
 
     function toggleSketchLock() {
@@ -4970,6 +5196,8 @@
         color: sketchColor,
         width: sketchWidth,
         dashed: Boolean(sketchActivePolygon.dashed),
+        coordSpace: 'world',
+        refZoom: appState.sketch.zoom,
         pts: sketchActivePolygon.pts.slice()
       });
       appState.sketch.hasDrawn = true;
@@ -5157,99 +5385,103 @@
       return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
     }
 
-    function pointInPolygon(px, py, pts, w, h) {
+    function pointInPolygon(px, py, sPts) {
       let inside = false;
-      for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-        const xi = pts[i][0] * w, yi = pts[i][1] * h;
-        const xj = pts[j][0] * w, yj = pts[j][1] * h;
+      for (let i = 0, j = sPts.length - 1; i < sPts.length; j = i++) {
+        const xi = sPts[i].x, yi = sPts[i].y;
+        const xj = sPts[j].x, yj = sPts[j].y;
         const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
         if (intersect) inside = !inside;
       }
       return inside;
     }
 
-    function hitTestRotationHandle(x, y, w, h) {
+    function hitTestRotationHandle(x, y, cam) {
       const ic = appState.sketch.icons[sketchSelectedIconIdx];
       if (ic) {
-        const sc = ic.scale || 1;
+        const pos = worldToScreen(ic.u, ic.v, cam);
+        const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
+        const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
         const r = 18 * sc;
         const boxR = ic.type === '風向' ? r * 1.65 : r + 6;
-        const rad = ((ic.rotation || 0) * Math.PI) / 180;
+        const rad = (((ic.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
         const dist = boxR + 22;
-        const hx = ic.x * w + dist * Math.sin(rad);
-        const hy = ic.y * h - dist * Math.cos(rad);
-        if (Math.hypot(x - hx, y - hy) <= 20) return { kind: 'icon', idx: sketchSelectedIconIdx, cx: ic.x * w, cy: ic.y * h };
+        const hx = pos.x + dist * Math.sin(rad);
+        const hy = pos.y - dist * Math.cos(rad);
+        if (Math.hypot(x - hx, y - hy) <= 22) return { kind: 'icon', idx: sketchSelectedIconIdx, cx: pos.x, cy: pos.y };
       }
       const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
       if (sh && (sh.type === 'rect' || sh.type === 'dashedRect')) {
-        const cx = ((sh.x1 + sh.x2) / 2) * w;
-        const cy = ((sh.y1 + sh.y2) / 2) * h;
-        const rh = Math.abs(sh.y2 - sh.y1) * h;
-        const rad = ((sh.rotation || 0) * Math.PI) / 180;
+        const c = worldToScreen(sh.cu, sh.cv, cam);
+        const rh = (sh.hh || 0) * 2 * cam.scale;
+        const rad = (((sh.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
         const dist = rh / 2 + 26;
-        const hx = cx + dist * Math.sin(rad);
-        const hy = cy - dist * Math.cos(rad);
-        if (Math.hypot(x - hx, y - hy) <= 20) return { kind: 'shape', idx: sketchSelectedShapeIdx, cx: cx, cy: cy };
+        const hx = c.x + dist * Math.sin(rad);
+        const hy = c.y - dist * Math.cos(rad);
+        if (Math.hypot(x - hx, y - hy) <= 22) return { kind: 'shape', idx: sketchSelectedShapeIdx, cx: c.x, cy: c.y };
       }
       return null;
     }
 
-    function hitTestSketchIcon(nx, ny, w, h) {
+    function hitTestSketchIcon(px, py, cam) {
       const icons = appState.sketch.icons || [];
       for (let i = icons.length - 1; i >= 0; i--) {
         const ic = icons[i];
-        const dx = (nx - ic.x) * w;
-        const dy = (ny - ic.y) * h;
-        const radius = (ic.type === '風向' ? 32 : 26) * (ic.scale || 1);
-        if (Math.hypot(dx, dy) <= radius) return i;
+        const pos = worldToScreen(ic.u, ic.v, cam);
+        const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
+        const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
+        const radius = Math.max(18, (ic.type === '風向' ? 32 : 26) * sc);
+        if (Math.hypot(px - pos.x, py - pos.y) <= radius) return i;
       }
       return -1;
     }
 
-    function hitTestSketchShape(nx, ny, w, h) {
+    function hitTestSketchShape(px, py, cam) {
       const shapes = appState.sketch.shapes || [];
-      const px = nx * w, py = ny * h;
       for (let i = shapes.length - 1; i >= 0; i--) {
         const sh = shapes[i];
         if (sh.type === 'rect' || sh.type === 'dashedRect') {
-          const rw = Math.abs(sh.x2 - sh.x1) * w;
-          const rh = Math.abs(sh.y2 - sh.y1) * h;
-          const cx = ((sh.x1 + sh.x2) / 2) * w;
-          const cy = ((sh.y1 + sh.y2) / 2) * h;
-          const rad = -((sh.rotation || 0) * Math.PI) / 180;
-          const dx = px - cx, dy = py - cy;
+          const c = worldToScreen(sh.cu, sh.cv, cam);
+          const rw = (sh.hw || 0) * 2 * cam.scale;
+          const rh = (sh.hh || 0) * 2 * cam.scale;
+          const rad = -(((sh.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
+          const dx = px - c.x, dy = py - c.y;
           const lx = dx * Math.cos(rad) - dy * Math.sin(rad);
           const ly = dx * Math.sin(rad) + dy * Math.cos(rad);
           if (Math.abs(lx) <= rw / 2 + 12 && Math.abs(ly) <= rh / 2 + 12) return i;
         } else if (sh.type === 'circle') {
-          const radius = Math.hypot((sh.x2 - sh.x1) * w, (sh.y2 - sh.y1) * h);
-          if (Math.hypot(px - sh.x1 * w, py - sh.y1 * h) <= radius + 12) return i;
+          const c = worldToScreen(sh.cu, sh.cv, cam);
+          const radius = (sh.rWorld || 0) * cam.scale;
+          if (Math.hypot(px - c.x, py - c.y) <= radius + 12) return i;
         } else if (sh.type === 'polygon' && sh.pts && sh.pts.length >= 3) {
-          if (pointInPolygon(px, py, sh.pts, w, h)) return i;
-          for (let k = 0; k < sh.pts.length; k++) {
-            const a = sh.pts[k], b = sh.pts[(k + 1) % sh.pts.length];
-            if (pointToSegDist(px, py, a[0] * w, a[1] * h, b[0] * w, b[1] * h) <= 16) return i;
+          const sPts = sh.pts.map(function (pt) { return worldToScreen(pt[0], pt[1], cam); });
+          if (pointInPolygon(px, py, sPts)) return i;
+          for (let k = 0; k < sPts.length; k++) {
+            const a = sPts[k], b = sPts[(k + 1) % sPts.length];
+            if (pointToSegDist(px, py, a.x, a.y, b.x, b.y) <= 16) return i;
           }
         } else if (sh.type === 'hose' || sh.type === 'arrow') {
-          if (pointToSegDist(px, py, sh.x1 * w, sh.y1 * h, sh.x2 * w, sh.y2 * h) <= 18) return i;
+          const p1 = worldToScreen(sh.u1, sh.v1, cam);
+          const p2 = worldToScreen(sh.u2, sh.v2, cam);
+          if (pointToSegDist(px, py, p1.x, p1.y, p2.x, p2.y) <= 18) return i;
         }
       }
       return -1;
     }
 
-    function eraseNearestAt(nx, ny, w, h) {
+    function eraseNearestAt(px, py, cam) {
       const sk = appState.sketch;
-      const hitIdx = hitTestSketchIcon(nx, ny, w, h);
+      const hitIdx = hitTestSketchIcon(px, py, cam);
       if (hitIdx >= 0) {
         pushSketchUndo();
         sk.icons.splice(hitIdx, 1);
         return true;
       }
-      const px = nx * w, py = ny * h;
       for (let i = sk.strokes.length - 1; i >= 0; i--) {
         const st = sk.strokes[i];
         const hit = (st.pts || []).some(function (pt) {
-          return Math.hypot(pt[0] * w - px, pt[1] * h - py) < 18;
+          const sp = worldToScreen(pt[0], pt[1], cam);
+          return Math.hypot(sp.x - px, sp.y - py) < 18;
         });
         if (hit) {
           pushSketchUndo();
@@ -5257,7 +5489,7 @@
           return true;
         }
       }
-      const hitShIdx = hitTestSketchShape(nx, ny, w, h);
+      const hitShIdx = hitTestSketchShape(px, py, cam);
       if (hitShIdx >= 0) {
         pushSketchUndo();
         sk.shapes.splice(hitShIdx, 1);
@@ -5272,33 +5504,47 @@
       sketchCanvas = canvas;
       sketchCtx = canvas.getContext('2d');
 
+      function getPointerCamera() {
+        const rect = canvas.getBoundingClientRect();
+        const cam = getSketchCamera(rect.width || 800, rect.height || 520);
+        ensureSketchWorldCoords(cam);
+        return { rect: rect, cam: cam };
+      }
+
       canvas.addEventListener('wheel', function (e) {
-        if (appState.sketch.locked) return;
         e.preventDefault();
         const delta = e.deltaY < 0 ? 0.35 : -0.35;
         appState.sketch.zoom = Math.min(20.5, Math.max(16, appState.sketch.zoom + delta));
+        invalidateFrozenBasemap();
         renderSketchCanvas();
+        scheduleSketchSnapshotSave();
       }, { passive: false });
 
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         canvas.setPointerCapture(e.pointerId);
-        const rect = canvas.getBoundingClientRect();
+        const ctxInfo = getPointerCamera();
+        const rect = ctxInfo.rect;
+        const cam = ctxInfo.cam;
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-        const nx = x / rect.width;
-        const ny = y / rect.height;
+        const wp = screenToWorld(x, y, cam);
         activePointers.set(e.pointerId, { x: x, y: y });
 
         if (!appState.sketch.locked) {
           if (activePointers.size === 2) {
             const pts = Array.from(activePointers.values());
+            const midX = (pts[0].x + pts[1].x) / 2;
+            const midY = (pts[0].y + pts[1].y) / 2;
             sketchPinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            sketchPinchStartAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
             sketchPinchStartZoom = appState.sketch.zoom;
+            sketchPinchStartRot = typeof appState.sketch.rotation === 'number' ? appState.sketch.rotation : 0;
+            sketchPinchAnchorWorld = screenToWorld(midX, midY, cam);
             sketchDragMode = 'pinch';
           } else if (activePointers.size === 1) {
             sketchDragMode = 'pan';
-            sketchDragStart = { x: x, y: y };
+            sketchDragStart = { x: x, y: y, moved: false };
             sketchPanStartLatLon = { lat: appState.sketch.lat, lon: appState.sketch.lon };
           }
           return;
@@ -5306,7 +5552,7 @@
 
         if (sketchTool === 'icon' && sketchPendingIcon) {
           pushSketchUndo();
-          let initRot = 0;
+          let initRot = (((-cam.rotDeg) % 360) + 360) % 360;
           let initLabel = sketchPendingIcon;
           if (sketchPendingIcon === '風向') {
             const windArrowDeg = getWindBlowArrowDeg();
@@ -5317,8 +5563,9 @@
             id: generateId('ICN'),
             type: sketchPendingIcon,
             label: initLabel,
-            x: nx,
-            y: ny,
+            u: wp.u,
+            v: wp.v,
+            refZoom: cam.zoom,
             scale: 1,
             rotation: initRot
           });
@@ -5331,14 +5578,14 @@
 
         if (sketchTool === 'polygon') {
           if (!sketchActivePolygon) {
-            sketchActivePolygon = { pts: [[nx, ny]], dashed: false };
+            sketchActivePolygon = { pts: [[wp.u, wp.v]], dashed: false };
           } else {
-            const p0 = sketchActivePolygon.pts[0];
-            if (sketchActivePolygon.pts.length >= 3 && Math.hypot(p0[0] * rect.width - x, p0[1] * rect.height - y) <= 24) {
+            const p0Screen = worldToScreen(sketchActivePolygon.pts[0][0], sketchActivePolygon.pts[0][1], cam);
+            if (sketchActivePolygon.pts.length >= 3 && Math.hypot(p0Screen.x - x, p0Screen.y - y) <= 24) {
               finishSketchPolygon();
               return;
             }
-            sketchActivePolygon.pts.push([nx, ny]);
+            sketchActivePolygon.pts.push([wp.u, wp.v]);
           }
           updateSketchUiControls();
           renderSketchCanvas();
@@ -5346,7 +5593,7 @@
         }
 
         if (sketchTool === 'select') {
-          const rotHit = hitTestRotationHandle(x, y, rect.width, rect.height);
+          const rotHit = hitTestRotationHandle(x, y, cam);
           if (rotHit) {
             pushSketchUndo();
             sketchDragMode = rotHit.kind === 'icon' ? 'rotate-icon' : 'rotate-shape';
@@ -5355,19 +5602,20 @@
             return;
           }
 
-          const hitIconIdx = hitTestSketchIcon(nx, ny, rect.width, rect.height);
+          const hitIconIdx = hitTestSketchIcon(x, y, cam);
           if (hitIconIdx >= 0) {
             sketchSelectedIconIdx = hitIconIdx;
             sketchSelectedShapeIdx = -1;
             updateSketchUiControls();
             pushSketchUndo();
             sketchDragMode = 'move-icon';
-            sketchDragStart = { nx: nx, ny: ny, origX: appState.sketch.icons[hitIconIdx].x, origY: appState.sketch.icons[hitIconIdx].y };
+            const hitIc = appState.sketch.icons[hitIconIdx];
+            sketchDragStart = { u: wp.u, v: wp.v, origU: hitIc.u, origV: hitIc.v };
             renderSketchCanvas();
             return;
           }
 
-          const hitShapeIdx = hitTestSketchShape(nx, ny, rect.width, rect.height);
+          const hitShapeIdx = hitTestSketchShape(x, y, cam);
           sketchSelectedIconIdx = -1;
           sketchSelectedShapeIdx = hitShapeIdx;
           updateSketchUiControls();
@@ -5376,10 +5624,11 @@
             const sh = appState.sketch.shapes[hitShapeIdx];
             sketchDragMode = 'move-shape';
             sketchDragStart = {
-              nx: nx,
-              ny: ny,
+              u: wp.u,
+              v: wp.v,
               origPts: sh.pts ? sh.pts.map(function (p) { return [p[0], p[1]]; }) : null,
-              x1: sh.x1, y1: sh.y1, x2: sh.x2, y2: sh.y2
+              cu: sh.cu, cv: sh.cv,
+              u1: sh.u1, v1: sh.v1, u2: sh.u2, v2: sh.v2
             };
           }
           renderSketchCanvas();
@@ -5388,7 +5637,7 @@
 
         if (sketchTool === 'eraser') {
           sketchDragMode = 'erase';
-          if (eraseNearestAt(nx, ny, rect.width, rect.height)) {
+          if (eraseNearestAt(x, y, cam)) {
             renderSketchCanvas();
             scheduleSketchSnapshotSave();
             persistState({ skipPush: true });
@@ -5398,24 +5647,27 @@
 
         if (sketchTool === 'pen') {
           sketchDragMode = 'pen';
-          sketchCurrentStroke = { color: sketchColor, width: sketchWidth, pts: [[nx, ny]] };
+          sketchCurrentStroke = { color: sketchColor, width: sketchWidth, coordSpace: 'world', refZoom: cam.zoom, pts: [[wp.u, wp.v]] };
           renderSketchCanvas();
           return;
         }
 
         if (sketchTool === 'hose') {
           if (sketchPendingHoseStart) {
-            const dist = Math.hypot((nx - sketchPendingHoseStart[0]) * rect.width, (ny - sketchPendingHoseStart[1]) * rect.height);
+            const p1Screen = worldToScreen(sketchPendingHoseStart[0], sketchPendingHoseStart[1], cam);
+            const dist = Math.hypot(x - p1Screen.x, y - p1Screen.y);
             if (dist > 8) {
               pushSketchUndo();
               appState.sketch.shapes.push({
                 type: 'hose',
                 color: sketchColor,
                 width: sketchWidth,
-                x1: sketchPendingHoseStart[0],
-                y1: sketchPendingHoseStart[1],
-                x2: nx,
-                y2: ny
+                coordSpace: 'world',
+                refZoom: cam.zoom,
+                u1: sketchPendingHoseStart[0],
+                v1: sketchPendingHoseStart[1],
+                u2: wp.u,
+                v2: wp.v
               });
               appState.sketch.hasDrawn = true;
               sketchPendingHoseStart = null;
@@ -5427,41 +5679,89 @@
             }
           }
           sketchDragMode = 'hose-drag';
-          sketchPreviewShape = { type: 'hose', color: sketchColor, width: sketchWidth, x1: nx, y1: ny, x2: nx, y2: ny };
+          sketchPreviewShape = { type: 'hose', color: sketchColor, width: sketchWidth, coordSpace: 'world', refZoom: cam.zoom, u1: wp.u, v1: wp.v, u2: wp.u, v2: wp.v };
           renderSketchCanvas();
           return;
         }
 
         if (['rect', 'circle', 'dashedRect', 'arrow'].includes(sketchTool)) {
           sketchDragMode = 'shape';
-          sketchPreviewShape = { type: sketchTool, color: sketchColor, width: sketchWidth, x1: nx, y1: ny, x2: nx, y2: ny, rotation: 0 };
+          if (sketchTool === 'rect' || sketchTool === 'dashedRect') {
+            sketchShapeDragAnchor = { sx: x, sy: y };
+            sketchPreviewShape = {
+              type: sketchTool,
+              color: sketchColor,
+              width: sketchWidth,
+              coordSpace: 'world',
+              refZoom: cam.zoom,
+              cu: wp.u,
+              cv: wp.v,
+              hw: 0,
+              hh: 0,
+              rotation: (((-cam.rotDeg) % 360) + 360) % 360
+            };
+          } else if (sketchTool === 'circle') {
+            sketchPreviewShape = { type: 'circle', color: sketchColor, width: sketchWidth, coordSpace: 'world', refZoom: cam.zoom, cu: wp.u, cv: wp.v, rWorld: 0 };
+          } else {
+            sketchPreviewShape = { type: 'arrow', color: sketchColor, width: sketchWidth, coordSpace: 'world', refZoom: cam.zoom, u1: wp.u, v1: wp.v, u2: wp.u, v2: wp.v };
+          }
           renderSketchCanvas();
         }
       });
 
       canvas.addEventListener('pointermove', function (e) {
         if (!activePointers.has(e.pointerId)) return;
-        const rect = canvas.getBoundingClientRect();
+        const ctxInfo = getPointerCamera();
+        const rect = ctxInfo.rect;
+        const cam = ctxInfo.cam;
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
-        const nx = x / rect.width;
-        const ny = y / rect.height;
+        const wp = screenToWorld(x, y, cam);
         activePointers.set(e.pointerId, { x: x, y: y });
 
         if (!appState.sketch.locked) {
-          if (sketchDragMode === 'pinch' && activePointers.size === 2) {
+          if (sketchDragMode === 'pinch' && activePointers.size === 2 && sketchPinchAnchorWorld) {
             const pts = Array.from(activePointers.values());
             const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
             if (sketchPinchStartDist > 10) {
               const zDelta = Math.log2(dist / sketchPinchStartDist);
-              appState.sketch.zoom = Math.min(20.5, Math.max(16, sketchPinchStartZoom + zDelta));
+              const newZoom = Math.min(20.5, Math.max(16, sketchPinchStartZoom + zDelta));
+              let dAngleDeg = ((angle - sketchPinchStartAngle) * 180) / Math.PI;
+              while (dAngleDeg > 180) dAngleDeg -= 360;
+              while (dAngleDeg < -180) dAngleDeg += 360;
+              const newRot = (((sketchPinchStartRot + dAngleDeg) % 360) + 360) % 360;
+
+              const midX = (pts[0].x + pts[1].x) / 2;
+              const midY = (pts[0].y + pts[1].y) / 2;
+              const dx = midX - rect.width / 2;
+              const dy = midY - rect.height / 2;
+              const newScale = 256 * Math.pow(2, newZoom);
+              const newRad = (newRot * Math.PI) / 180;
+              const newCos = Math.cos(newRad), newSin = Math.sin(newRad);
+              const cu = sketchPinchAnchorWorld.u - (dx * newCos + dy * newSin) / newScale;
+              const cv = sketchPinchAnchorWorld.v - (-dx * newSin + dy * newCos) / newScale;
+              const nextLatLon = mercToLatLon(cu, cv);
+
+              appState.sketch.zoom = newZoom;
+              appState.sketch.rotation = Math.round(newRot * 10) / 10;
+              appState.sketch.lat = nextLatLon.lat;
+              appState.sketch.lon = nextLatLon.lon;
+              invalidateFrozenBasemap();
+              updateSketchUiControls();
               renderSketchCanvas();
             }
           } else if (sketchDragMode === 'pan' && sketchPanStartLatLon && sketchDragStart) {
-            const startWorld = latLonToWorldPx(sketchPanStartLatLon.lat, sketchPanStartLatLon.lon, appState.sketch.zoom);
-            const nextLatLon = worldPxToLatLon(startWorld.x - (x - sketchDragStart.x), startWorld.y - (y - sketchDragStart.y), appState.sketch.zoom);
+            const sx = x - sketchDragStart.x;
+            const sy = y - sketchDragStart.y;
+            if (Math.hypot(sx, sy) > 5) sketchDragStart.moved = true;
+            const startM = latLonToMerc(sketchPanStartLatLon.lat, sketchPanStartLatLon.lon);
+            const dwx = sx * cam.cos + sy * cam.sin;
+            const dwy = -sx * cam.sin + sy * cam.cos;
+            const nextLatLon = mercToLatLon(startM.u - dwx / cam.scale, startM.v - dwy / cam.scale);
             appState.sketch.lat = nextLatLon.lat;
             appState.sketch.lon = nextLatLon.lon;
+            invalidateFrozenBasemap();
             renderSketchCanvas();
           }
           return;
@@ -5470,60 +5770,90 @@
         if (sketchDragMode === 'rotate-icon' && sketchSelectedIconIdx >= 0 && sketchDragStart) {
           const ic = appState.sketch.icons[sketchSelectedIconIdx];
           if (ic) {
-            const deg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
-            ic.rotation = Math.round(deg);
+            const screenDeg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
+            ic.rotation = Math.round((((screenDeg - cam.rotDeg) % 360) + 360) % 360);
             updateSketchUiControls();
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'rotate-shape' && sketchSelectedShapeIdx >= 0 && sketchDragStart) {
           const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
           if (sh) {
-            const deg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
-            sh.rotation = Math.round(deg);
+            const screenDeg = ((Math.atan2(x - sketchDragStart.cx, sketchDragStart.cy - y) * 180) / Math.PI + 360) % 360;
+            sh.rotation = Math.round((((screenDeg - cam.rotDeg) % 360) + 360) % 360);
             updateSketchUiControls();
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'move-icon' && sketchSelectedIconIdx >= 0 && sketchDragStart) {
           const ic = appState.sketch.icons[sketchSelectedIconIdx];
           if (ic) {
-            ic.x = Math.max(0.03, Math.min(0.97, sketchDragStart.origX + (nx - sketchDragStart.nx)));
-            ic.y = Math.max(0.03, Math.min(0.97, sketchDragStart.origY + (ny - sketchDragStart.ny)));
+            ic.u = sketchDragStart.origU + (wp.u - sketchDragStart.u);
+            ic.v = sketchDragStart.origV + (wp.v - sketchDragStart.v);
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'move-shape' && sketchSelectedShapeIdx >= 0 && sketchDragStart) {
           const sh = appState.sketch.shapes[sketchSelectedShapeIdx];
           if (sh) {
-            const dx = nx - sketchDragStart.nx;
-            const dy = ny - sketchDragStart.ny;
+            const du = wp.u - sketchDragStart.u;
+            const dv = wp.v - sketchDragStart.v;
             if (sh.pts && sketchDragStart.origPts) {
-              sh.pts = sketchDragStart.origPts.map(function (p) { return [p[0] + dx, p[1] + dy]; });
+              sh.pts = sketchDragStart.origPts.map(function (p) { return [p[0] + du, p[1] + dv]; });
+            } else if (sh.type === 'rect' || sh.type === 'dashedRect' || sh.type === 'circle') {
+              sh.cu = sketchDragStart.cu + du;
+              sh.cv = sketchDragStart.cv + dv;
             } else {
-              sh.x1 = sketchDragStart.x1 + dx;
-              sh.y1 = sketchDragStart.y1 + dy;
-              sh.x2 = sketchDragStart.x2 + dx;
-              sh.y2 = sketchDragStart.y2 + dy;
+              sh.u1 = sketchDragStart.u1 + du;
+              sh.v1 = sketchDragStart.v1 + dv;
+              sh.u2 = sketchDragStart.u2 + du;
+              sh.v2 = sketchDragStart.v2 + dv;
             }
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'erase') {
-          if (eraseNearestAt(nx, ny, rect.width, rect.height)) {
+          if (eraseNearestAt(x, y, cam)) {
             renderSketchCanvas();
           }
         } else if (sketchDragMode === 'pen' && sketchCurrentStroke) {
-          sketchCurrentStroke.pts.push([nx, ny]);
+          sketchCurrentStroke.pts.push([wp.u, wp.v]);
           renderSketchCanvas();
-        } else if ((sketchDragMode === 'shape' || sketchDragMode === 'hose-drag') && sketchPreviewShape) {
-          sketchPreviewShape.x2 = nx;
-          sketchPreviewShape.y2 = ny;
+        } else if (sketchDragMode === 'hose-drag' && sketchPreviewShape) {
+          sketchPreviewShape.u2 = wp.u;
+          sketchPreviewShape.v2 = wp.v;
+          renderSketchCanvas();
+        } else if (sketchDragMode === 'shape' && sketchPreviewShape) {
+          if ((sketchPreviewShape.type === 'rect' || sketchPreviewShape.type === 'dashedRect') && sketchShapeDragAnchor) {
+            const cxS = (sketchShapeDragAnchor.sx + x) / 2;
+            const cyS = (sketchShapeDragAnchor.sy + y) / 2;
+            const cW = screenToWorld(cxS, cyS, cam);
+            sketchPreviewShape.cu = cW.u;
+            sketchPreviewShape.cv = cW.v;
+            sketchPreviewShape.hw = Math.abs(x - sketchShapeDragAnchor.sx) / (2 * cam.scale);
+            sketchPreviewShape.hh = Math.abs(y - sketchShapeDragAnchor.sy) / (2 * cam.scale);
+          } else if (sketchPreviewShape.type === 'circle') {
+            sketchPreviewShape.rWorld = Math.hypot(wp.u - sketchPreviewShape.cu, wp.v - sketchPreviewShape.cv);
+          } else {
+            sketchPreviewShape.u2 = wp.u;
+            sketchPreviewShape.v2 = wp.v;
+          }
           renderSketchCanvas();
         }
       });
 
       function endPointer(e) {
         activePointers.delete(e.pointerId);
+        const ctxInfo = getPointerCamera();
+        const rect = ctxInfo.rect;
+        const cam = ctxInfo.cam;
         if (!appState.sketch.locked) {
+          if (sketchDragMode === 'pan' && sketchDragStart && !sketchDragStart.moved) {
+            const nx = rect.width - 42;
+            const ny = 42;
+            if (Math.hypot(sketchDragStart.x - nx, sketchDragStart.y - ny) <= 30) {
+              resetSketchMapRotation();
+            }
+          }
           if (activePointers.size === 0 && sketchDragMode) {
             sketchDragMode = '';
+            sketchPinchAnchorWorld = null;
             persistState({ skipPush: true });
           }
           return;
@@ -5537,7 +5867,9 @@
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
         } else if (sketchDragMode === 'hose-drag' && sketchPreviewShape) {
-          const dist = Math.hypot((sketchPreviewShape.x2 - sketchPreviewShape.x1) * rectW(), (sketchPreviewShape.y2 - sketchPreviewShape.y1) * rectH());
+          const p1 = worldToScreen(sketchPreviewShape.u1, sketchPreviewShape.v1, cam);
+          const p2 = worldToScreen(sketchPreviewShape.u2, sketchPreviewShape.v2, cam);
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
           if (dist > 14) {
             pushSketchUndo();
             appState.sketch.shapes.push(sketchPreviewShape);
@@ -5545,7 +5877,7 @@
             sketchPendingHoseStart = null;
           } else {
             // 輕點第一下 → 設定水線起點，等待點擊第二點連線
-            sketchPendingHoseStart = [sketchPreviewShape.x1, sketchPreviewShape.y1];
+            sketchPendingHoseStart = [sketchPreviewShape.u1, sketchPreviewShape.v1];
           }
           sketchPreviewShape = null;
           updateSketchUiControls();
@@ -5553,13 +5885,23 @@
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
         } else if (sketchDragMode === 'shape' && sketchPreviewShape) {
-          const dist = Math.hypot((sketchPreviewShape.x2 - sketchPreviewShape.x1) * rectW(), (sketchPreviewShape.y2 - sketchPreviewShape.y1) * rectH());
+          let dist = 0;
+          if (sketchPreviewShape.type === 'rect' || sketchPreviewShape.type === 'dashedRect') {
+            dist = Math.hypot((sketchPreviewShape.hw || 0) * 2 * cam.scale, (sketchPreviewShape.hh || 0) * 2 * cam.scale);
+          } else if (sketchPreviewShape.type === 'circle') {
+            dist = (sketchPreviewShape.rWorld || 0) * cam.scale;
+          } else {
+            const p1 = worldToScreen(sketchPreviewShape.u1, sketchPreviewShape.v1, cam);
+            const p2 = worldToScreen(sketchPreviewShape.u2, sketchPreviewShape.v2, cam);
+            dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          }
           if (dist > 8) {
             pushSketchUndo();
             appState.sketch.shapes.push(sketchPreviewShape);
             appState.sketch.hasDrawn = true;
           }
           sketchPreviewShape = null;
+          sketchShapeDragAnchor = null;
           renderSketchCanvas();
           scheduleSketchSnapshotSave();
           persistState({ skipPush: true });
@@ -5569,9 +5911,6 @@
         }
         sketchDragMode = '';
       }
-
-      function rectW() { return canvas.getBoundingClientRect().width || 600; }
-      function rectH() { return canvas.getBoundingClientRect().height || 400; }
 
       canvas.addEventListener('pointerup', endPointer);
       canvas.addEventListener('pointercancel', endPointer);
@@ -6487,7 +6826,7 @@
       resetMedicDraft();
 
       currentSketchDataUrl = '';
-      frozenBaseImg = null;
+      invalidateFrozenBasemap();
       sketchUndoStack = [];
       sketchRedoStack = [];
       sketchSelectedIconIdx = -1;
@@ -6551,7 +6890,7 @@
       if (restoredImg) {
         await saveMediaImage(`sketch_${appState.caseId}`, restoredImg);
       }
-      frozenBaseImg = null;
+      invalidateFrozenBasemap();
       sketchUndoStack = [];
       sketchRedoStack = [];
       sketchSelectedIconIdx = -1;
@@ -6791,6 +7130,7 @@
         const img = new Image();
         img.onload = function () {
           frozenBaseImg = img;
+          frozenBaseKey = '__saved_offline__';
           renderSketchCanvas();
         };
         img.src = baseDataUrl;
