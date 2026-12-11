@@ -664,6 +664,13 @@
       border: var(--hairline);
       border-radius: var(--rounded);
     }
+    .sketch-ico-svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      vertical-align: -3px;
+      margin-right: 4px;
+    }
     .sketch-stage {
       position: relative;
       width: 100%;
@@ -1163,22 +1170,23 @@
           <!-- Row 3: Compact Tactical Fire ICONs -->
           <div class="sketch-toolbar">
             <span class="field-label" style="margin-right:2px;">火場ICON：</span>
-            <button type="button" class="chip" data-sketch-icon="指揮站" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('指揮站')">⚑ 指揮站</button>
-            <button type="button" class="chip" data-sketch-icon="管制站" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('管制站')">⛨ 管制站</button>
-            <button type="button" class="chip" data-sketch-icon="消防栓" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('消防栓')">● 消防栓</button>
-            <button type="button" class="chip" data-sketch-icon="消防車" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('消防車')">🚒 消防車</button>
-            <button type="button" class="chip" data-sketch-icon="雲梯車" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('雲梯車')">🪜 雲梯車</button>
-            <button type="button" class="chip" data-sketch-icon="起火點" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('起火點')">🔥 起火點</button>
-            <button type="button" class="chip" data-sketch-icon="入口" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('入口')">➔ 入口</button>
+            <button type="button" class="chip" data-sketch-icon="指揮站" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('指揮站')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#1565c0" stroke="#fff" stroke-width="1.5"/><path d="M8 18V6l9 3.5-9 3.5" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>指揮站</button>
+            <button type="button" class="chip" data-sketch-icon="管制站" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('管制站')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L20 6v6c0 5-3.5 8.5-8 9.8C7.5 20.5 4 17 4 12V6z" fill="#f9a825" stroke="#111" stroke-width="1.6"/><path d="M8.5 12l2.5 2.5L16 9.5" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>管制站</button>
+            <button type="button" class="chip" data-sketch-icon="消防栓" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('消防栓')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#d32f2f" stroke="#fff" stroke-width="1.5"/><path d="M11 4.5h2v2h-2zm-3 3.5a4 4 0 0 1 8 0H8zm-2 2h12v1.8H6zm2.5 1.8h7v6.2h-7zm-3 1.2h2v3h-2zm11 0h2v3h-2zM7 18.2h10V20H7z" fill="#fff"/></svg>消防栓</button>
+            <button type="button" class="chip" data-sketch-icon="消防車" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('消防車')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="3.5" fill="#c62828" stroke="#fff" stroke-width="1.4"/><rect x="14" y="6.2" width="2.8" height="1.8" rx=".6" fill="#ffeb3b"/><path d="M4 10h10v5.5H4zm10.5 1.2H18l2 2.3v2h-5.5z" fill="#fff"/><rect x="15.3" y="12" width="2.7" height="1.6" fill="#c62828"/><circle cx="7.5" cy="16.5" r="1.9" fill="#111" stroke="#fff" stroke-width="1"/><circle cx="17" cy="16.5" r="1.9" fill="#111" stroke="#fff" stroke-width="1"/></svg>消防車</button>
+            <button type="button" class="chip" data-sketch-icon="雲梯車" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('雲梯車')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="3.5" fill="#d84315" stroke="#fff" stroke-width="1.4"/><path d="M4.5 13.5h15v2.5h-15z" fill="#fff"/><path d="M6 13L18.5 6.2M7.8 14L19.5 7.7M9 11.4l1.2 1.8M12.5 9.5l1.2 1.8M16 7.6l1.2 1.8" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><circle cx="7.5" cy="16.8" r="1.8" fill="#111" stroke="#fff" stroke-width="1"/><circle cx="16.8" cy="16.8" r="1.8" fill="#111" stroke="#fff" stroke-width="1"/></svg>雲梯車</button>
+            <button type="button" class="chip" data-sketch-icon="救護車" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('救護車')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4" width="21" height="16" rx="3.5" fill="#fff" stroke="#d32f2f" stroke-width="2"/><path d="M8.5 7.5h2.2v2.2h2.2v2.2h-2.2v2.2H8.5v-2.2H6.3V9.7h2.2z" fill="#d32f2f"/><path d="M15.5 9.2h2.8l1.9 2.3v3h-4.7z" fill="#cfd8dc" stroke="#111" stroke-width="1"/><circle cx="7.5" cy="16.6" r="1.7" fill="#111"/><circle cx="17" cy="16.6" r="1.7" fill="#111"/></svg>救護車</button>
+            <button type="button" class="chip" data-sketch-icon="起火點" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('起火點')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#c62828" stroke="#fff" stroke-width="1.5"/><path d="M12.4 4.5c2 2.8 4.4 4.8 4.4 8a4.8 4.8 0 0 1-9.6 0c0-2.1 1-3.8 2.2-5 .2 1.3 1 2 1.8 2-.4-1.8.2-3.6 1.2-5z" fill="#ffb300"/><path d="M12 10.5c1.2 1.3 2 2.4 2 4a2.2 2.2 0 0 1-4.4 0c0-1.2.6-2.2 1.4-2.9.2.7.6 1 1 1-.2-.8 0-1.5 0-2.1z" fill="#fff"/></svg>起火點</button>
+            <button type="button" class="chip" data-sketch-icon="入口" style="min-height:38px; padding:6px 10px;" onclick="selectSketchIconTool('入口')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#2e7d32" stroke="#fff" stroke-width="1.5"/><path d="M6.5 11.5V6.8h11v4.7" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 18V9.5m0 0l-3.2 3.2M12 9.5l3.2 3.2" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>入口</button>
             <button type="button" class="btn btn-sm" id="btn-more-icons" onclick="toggleMoreIcons()">更多圖示 ▾</button>
 
             <div class="icon-drawer" id="sketch-more-icons">
-              <button type="button" class="chip" data-sketch-icon="RIT" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('RIT')">🛡 RIT待命</button>
-              <button type="button" class="chip" data-sketch-icon="休息區" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('休息區')">✚ 休息區</button>
-              <button type="button" class="chip" data-sketch-icon="受困點" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('受困點')">⚠ 受困點</button>
+              <button type="button" class="chip" data-sketch-icon="RIT" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('RIT')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L20 6v6c0 5-3.5 8.5-8 9.8C7.5 20.5 4 17 4 12V6z" fill="#8e0000" stroke="#fff" stroke-width="1.5"/><path d="M11 6.5h2v2h2v2h-2v2h-2v-2H9v-2h2z" fill="#fff"/><text x="12" y="18.2" text-anchor="middle" font-size="6.2" font-weight="bold" fill="#fff">RIT</text></svg>RIT待命</button>
+              <button type="button" class="chip" data-sketch-icon="休息區" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('休息區')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#2e7d32" stroke="#fff" stroke-width="1.5"/><path d="M12 6.5l6.2 10H5.8z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M10.4 16.5L12 12.8l1.6 3.7z" fill="#fff"/></svg>休息區</button>
+              <button type="button" class="chip" data-sketch-icon="受困點" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('受困點')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L22 12 12 22 2 12z" fill="#d32f2f" stroke="#ffeb3b" stroke-width="1.8"/><circle cx="12" cy="8.2" r="1.7" fill="#fff"/><path d="M8.5 9.2L12 12l3.5-2.8M12 11.2v5.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>受困點</button>
               <button type="button" class="chip" data-sketch-tool="hose" style="min-height:36px; padding:5px 10px;" onclick="setSketchTool('hose')">〰 水線(兩點)</button>
               <button type="button" class="chip" data-sketch-icon="風向" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('風向')">➤ 風向</button>
-              <button type="button" class="chip" data-sketch-icon="危害物" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('危害物')">⚡ 危害物</button>
+              <button type="button" class="chip" data-sketch-icon="危害物" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('危害物')"><svg class="sketch-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L22 12 12 22 2 12z" fill="#f9a825" stroke="#111" stroke-width="1.8"/><path d="M13.2 6.2L8.8 12.6h3.2L10.8 18l4.8-6.8h-3.3z" fill="#111"/></svg>危害物</button>
               <button type="button" class="chip" data-sketch-icon="1面" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('1面')">1面</button>
               <button type="button" class="chip" data-sketch-icon="2面" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('2面')">2面</button>
               <button type="button" class="chip" data-sketch-icon="3面" style="min-height:36px; padding:5px 10px;" onclick="selectSketchIconTool('3面')">3面</button>
@@ -4484,22 +4492,432 @@
     const ICON_BADGE_MAP = {
       '指揮站': { glyph: 'CP', bg: '#1565c0', shape: 'flag' },
       '管制站': { glyph: 'EC', bg: '#f9a825', fg: '#111111', shape: 'shield' },
-      '消防栓': { glyph: 'H', bg: '#e53935', shape: 'circle' },
-      '消防車': { glyph: '車', bg: '#c62828', shape: 'rect' },
-      '雲梯車': { glyph: '梯', bg: '#d84315', shape: 'rect' },
-      '起火點': { glyph: '🔥', bg: '#e53935', shape: 'diamond' },
-      '入口': { glyph: '入', bg: '#2e7d32', shape: 'triangle' },
-      'RIT': { glyph: 'RIT', bg: '#b71c1c', shape: 'shield' },
-      '休息區': { glyph: '✚', bg: '#2e7d32', shape: 'circle' },
-      '受困點': { glyph: '⚠', bg: '#e53935', shape: 'diamond' },
+      '消防栓': { glyph: 'H', bg: '#d32f2f', shape: 'circle' },
+      '消防車': { glyph: '車', bg: '#c62828', shape: 'rect', wide: true },
+      '雲梯車': { glyph: '梯', bg: '#d84315', shape: 'rect', wide: true },
+      '救護車': { glyph: '救', bg: '#ffffff', fg: '#d32f2f', shape: 'rect', wide: true },
+      '起火點': { glyph: '火', bg: '#c62828', shape: 'circle' },
+      '入口': { glyph: '入', bg: '#2e7d32', shape: 'circle' },
+      'RIT': { glyph: 'RIT', bg: '#8e0000', shape: 'shield' },
+      '休息區': { glyph: '休', bg: '#2e7d32', shape: 'circle' },
+      '受困點': { glyph: '困', bg: '#d32f2f', shape: 'diamond' },
       '水線': { glyph: '水', bg: '#1565c0', shape: 'circle' },
       '風向': { glyph: '風', bg: '#111111', shape: 'triangle' },
-      '危害物': { glyph: '⚡', bg: '#f9a825', fg: '#111111', shape: 'diamond' },
+      '危害物': { glyph: '危', bg: '#f9a825', fg: '#111111', shape: 'diamond' },
       '1面': { glyph: '1面', bg: '#111111', shape: 'rect' },
       '2面': { glyph: '2面', bg: '#111111', shape: 'rect' },
       '3面': { glyph: '3面', bg: '#111111', shape: 'rect' },
       '4面': { glyph: '4面', bg: '#111111', shape: 'rect' }
     };
+
+    function drawShieldPath(ctx, rx, ry) {
+      ctx.beginPath();
+      ctx.moveTo(0, -ry);
+      ctx.lineTo(rx, -ry * 0.62);
+      ctx.lineTo(rx, ry * 0.08);
+      ctx.quadraticCurveTo(rx * 0.85, ry * 0.72, 0, ry);
+      ctx.quadraticCurveTo(-rx * 0.85, ry * 0.72, -rx, ry * 0.08);
+      ctx.lineTo(-rx, -ry * 0.62);
+      ctx.closePath();
+    }
+
+    function drawDiamondPath(ctx, rx, ry) {
+      ctx.beginPath();
+      ctx.moveTo(0, -ry);
+      ctx.lineTo(rx, 0);
+      ctx.lineTo(0, ry);
+      ctx.lineTo(-rx, 0);
+      ctx.closePath();
+    }
+
+    function drawRoundedBadgeRect(ctx, x, y, w, h, rad) {
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, rad);
+      } else {
+        ctx.rect(x, y, w, h);
+      }
+    }
+
+    function strokeBadgeWithHalo(ctx, fill, borderColor, haloWidth, lineW) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = haloWidth;
+      ctx.stroke();
+      ctx.strokeStyle = borderColor;
+      ctx.lineWidth = lineW;
+      ctx.stroke();
+    }
+
+    function drawTacticalVectorGlyph(ctx, type, r, sc, fillColor, fgColor) {
+      const haloW = Math.max(2, 3.6 * Math.min(1.5, sc));
+      const thinW = Math.max(0.9, 1.4 * Math.min(1.5, sc));
+
+      if (type === '指揮站') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        strokeBadgeWithHalo(ctx, fillColor || '#1565c0', '#0d2b4e', haloW, thinW);
+        // 旗桿 + 三角指揮旗 + CP
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.5, 2.3 * sc);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.38, r * 0.56);
+        ctx.lineTo(-r * 0.38, -r * 0.56);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.34, -r * 0.55);
+        ctx.lineTo(r * 0.62, -r * 0.16);
+        ctx.lineTo(-r * 0.34, r * 0.18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = `bold ${Math.max(7, Math.round(9.5 * sc))}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CP', r * 0.25, r * 0.45);
+        return;
+      }
+
+      if (type === '管制站') {
+        drawShieldPath(ctx, r * 0.96, r * 1.06);
+        strokeBadgeWithHalo(ctx, fillColor || '#f9a825', '#111111', haloW, Math.max(1.4, 2 * sc));
+        // 盾牌內入口管制勾與清單線
+        ctx.strokeStyle = '#111111';
+        ctx.lineWidth = Math.max(1.5, 2.2 * sc);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.42, -r * 0.05);
+        ctx.lineTo(-r * 0.1, r * 0.28);
+        ctx.lineTo(r * 0.48, -r * 0.35);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(1.2, 1.7 * sc);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.36, r * 0.54);
+        ctx.lineTo(r * 0.36, r * 0.54);
+        ctx.stroke();
+        return;
+      }
+
+      if (type === '消防栓') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        strokeBadgeWithHalo(ctx, fillColor || '#d32f2f', '#4a0000', haloW, thinW);
+        // 標準雙出水口消防栓剪影
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-r * 0.12, -r * 0.68, r * 0.24, r * 0.14);
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.36, r * 0.28, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-r * 0.36, -r * 0.36, r * 0.72, r * 0.13);
+        ctx.fillRect(-r * 0.24, -r * 0.23, r * 0.48, r * 0.64);
+        ctx.fillRect(-r * 0.52, -r * 0.14, r * 0.28, r * 0.24);
+        ctx.fillRect(r * 0.24, -r * 0.14, r * 0.28, r * 0.24);
+        ctx.fillRect(-r * 0.38, r * 0.41, r * 0.76, r * 0.16);
+        return;
+      }
+
+      if (type === '消防車') {
+        const bw = r * 2.55, bh = r * 1.7;
+        drawRoundedBadgeRect(ctx, -bw / 2, -bh / 2, bw, bh, 6 * sc);
+        strokeBadgeWithHalo(ctx, fillColor || '#c62828', '#330000', haloW, thinW);
+        // 消防車側視車身＋捲門線＋梯架＋車頭＋警燈＋雙輪
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-r * 0.96, -r * 0.28, r * 1.12, r * 0.66);
+        ctx.beginPath();
+        ctx.moveTo(r * 0.2, -r * 0.2);
+        ctx.lineTo(r * 0.72, -r * 0.2);
+        ctx.lineTo(r * 0.96, r * 0.08);
+        ctx.lineTo(r * 0.96, r * 0.38);
+        ctx.lineTo(r * 0.2, r * 0.38);
+        ctx.closePath();
+        ctx.fill();
+        // 車頂梯架與警燈
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.2, 1.8 * sc);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.9, -r * 0.4);
+        ctx.lineTo(r * 0.1, -r * 0.4);
+        ctx.stroke();
+        ctx.fillStyle = '#ffeb3b';
+        ctx.fillRect(r * 0.36, -r * 0.4, r * 0.26, r * 0.16);
+        // 車窗與捲門線
+        ctx.fillStyle = '#c62828';
+        ctx.fillRect(r * 0.34, -r * 0.11, r * 0.38, r * 0.22);
+        ctx.strokeStyle = '#c62828';
+        ctx.lineWidth = Math.max(0.8, 1.1 * sc);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.6, -r * 0.16);
+        ctx.lineTo(-r * 0.6, r * 0.28);
+        ctx.moveTo(-r * 0.22, -r * 0.16);
+        ctx.lineTo(-r * 0.22, r * 0.28);
+        ctx.stroke();
+        // 雙輪
+        ctx.fillStyle = '#111111';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, 1.4 * sc);
+        [-r * 0.56, r * 0.56].forEach(function (wx) {
+          ctx.beginPath();
+          ctx.arc(wx, r * 0.46, r * 0.2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        return;
+      }
+
+      if (type === '雲梯車') {
+        const bw = r * 2.55, bh = r * 1.7;
+        drawRoundedBadgeRect(ctx, -bw / 2, -bh / 2, bw, bh, 6 * sc);
+        strokeBadgeWithHalo(ctx, fillColor || '#d84315', '#3e1100', haloW, thinW);
+        // 底盤與駕駛室
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-r * 0.96, r * 0.12, r * 1.24, r * 0.28);
+        ctx.beginPath();
+        ctx.moveTo(r * 0.32, r * 0.0);
+        ctx.lineTo(r * 0.78, r * 0.0);
+        ctx.lineTo(r * 0.98, r * 0.2);
+        ctx.lineTo(r * 0.98, r * 0.4);
+        ctx.lineTo(r * 0.32, r * 0.4);
+        ctx.closePath();
+        ctx.fill();
+        // 斜升雲梯臂與梯級＋工作籃
+        const lx1 = -r * 0.72, ly1 = r * 0.12;
+        const lx2 = r * 0.76, ly2 = -r * 0.58;
+        const offX = -0.08 * r, offY = -0.15 * r;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.3, 2 * sc);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(lx1, ly1);
+        ctx.lineTo(lx2, ly2);
+        ctx.moveTo(lx1 + offX, ly1 + offY);
+        ctx.lineTo(lx2 + offX, ly2 + offY);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(1, 1.3 * sc);
+        for (let t = 0.2; t <= 0.88; t += 0.22) {
+          const rx = lx1 + (lx2 - lx1) * t;
+          const ry = ly1 + (ly2 - ly1) * t;
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx + offX, ry + offY);
+          ctx.stroke();
+        }
+        ctx.fillRect(r * 0.68, -r * 0.68, r * 0.28, r * 0.2);
+        // 雙輪
+        ctx.fillStyle = '#111111';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, 1.4 * sc);
+        [-r * 0.56, r * 0.58].forEach(function (wx) {
+          ctx.beginPath();
+          ctx.arc(wx, r * 0.46, r * 0.19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        return;
+      }
+
+      if (type === '救護車') {
+        const bw = r * 2.55, bh = r * 1.7;
+        drawRoundedBadgeRect(ctx, -bw / 2, -bh / 2, bw, bh, 6 * sc);
+        strokeBadgeWithHalo(ctx, '#ffffff', '#d32f2f', haloW, Math.max(2, 3 * sc));
+        // 車身外框、車窗與警燈
+        ctx.fillStyle = '#eceff1';
+        ctx.strokeStyle = '#222222';
+        ctx.lineWidth = Math.max(1, 1.4 * sc);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.94, -r * 0.34);
+        ctx.lineTo(r * 0.32, -r * 0.34);
+        ctx.lineTo(r * 0.62, -r * 0.12);
+        ctx.lineTo(r * 0.94, 0.02 * r);
+        ctx.lineTo(r * 0.94, r * 0.38);
+        ctx.lineTo(-r * 0.94, r * 0.38);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // 車頂紅藍警示燈與前擋風窗
+        ctx.fillStyle = '#1565c0';
+        ctx.fillRect(r * 0.12, -r * 0.46, r * 0.18, r * 0.12);
+        ctx.fillStyle = '#d32f2f';
+        ctx.fillRect(-r * 0.06, -r * 0.46, r * 0.18, r * 0.12);
+        ctx.fillStyle = '#546e7a';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.36, -r * 0.22);
+        ctx.lineTo(r * 0.58, -r * 0.06);
+        ctx.lineTo(r * 0.82, r * 0.04);
+        ctx.lineTo(r * 0.36, r * 0.04);
+        ctx.closePath();
+        ctx.fill();
+        // 紅十字與腰線
+        ctx.fillStyle = '#d32f2f';
+        ctx.fillRect(-r * 0.92, r * 0.18, r * 1.84, r * 0.1);
+        ctx.fillRect(-r * 0.42, -r * 0.24, r * 0.18, r * 0.42);
+        ctx.fillRect(-r * 0.54, -r * 0.12, r * 0.42, r * 0.18);
+        // 雙輪
+        ctx.fillStyle = '#111111';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1, 1.3 * sc);
+        [-r * 0.56, r * 0.56].forEach(function (wx) {
+          ctx.beginPath();
+          ctx.arc(wx, r * 0.46, r * 0.19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+        return;
+      }
+
+      if (type === '起火點') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        strokeBadgeWithHalo(ctx, fillColor || '#c62828', '#4a0000', haloW, thinW);
+        // 外層橘黃火焰
+        ctx.fillStyle = '#ffb300';
+        ctx.beginPath();
+        ctx.moveTo(0.06 * r, -r * 0.7);
+        ctx.bezierCurveTo(r * 0.42, -r * 0.35, r * 0.62, -r * 0.02, r * 0.54, r * 0.32);
+        ctx.bezierCurveTo(r * 0.44, r * 0.66, -r * 0.44, r * 0.66, -r * 0.54, r * 0.32);
+        ctx.bezierCurveTo(-r * 0.62, -r * 0.04, -r * 0.38, -r * 0.28, -r * 0.24, -r * 0.42);
+        ctx.bezierCurveTo(-r * 0.22, -r * 0.16, -r * 0.08, -r * 0.12, -r * 0.08, -r * 0.34);
+        ctx.bezierCurveTo(-r * 0.08, -r * 0.5, 0, -r * 0.62, 0.06 * r, -r * 0.7);
+        ctx.closePath();
+        ctx.fill();
+        // 內層亮白火芯
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(0.02 * r, -r * 0.16);
+        ctx.bezierCurveTo(r * 0.26, r * 0.04, r * 0.28, r * 0.44, 0, r * 0.46);
+        ctx.bezierCurveTo(-r * 0.28, r * 0.44, -r * 0.26, r * 0.06, 0.02 * r, -r * 0.16);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+
+      if (type === '入口') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        strokeBadgeWithHalo(ctx, fillColor || '#2e7d32', '#0b3b10', haloW, thinW);
+        // 門框＋進入箭頭（可隨物件旋轉對準入口方向）
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.6, 2.5 * sc);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.48, -r * 0.05);
+        ctx.lineTo(-r * 0.48, -r * 0.48);
+        ctx.lineTo(r * 0.48, -r * 0.48);
+        ctx.lineTo(r * 0.48, -r * 0.05);
+        ctx.stroke();
+        ctx.lineWidth = Math.max(2, 3 * sc);
+        ctx.beginPath();
+        ctx.moveTo(0, r * 0.56);
+        ctx.lineTo(0, -r * 0.2);
+        ctx.moveTo(-r * 0.32, r * 0.12);
+        ctx.lineTo(0, -r * 0.22);
+        ctx.lineTo(r * 0.32, r * 0.12);
+        ctx.stroke();
+        return;
+      }
+
+      if (type === 'RIT') {
+        drawShieldPath(ctx, r * 0.98, r * 1.08);
+        strokeBadgeWithHalo(ctx, fillColor || '#8e0000', '#2b0000', haloW, thinW);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-r * 0.11, -r * 0.62, r * 0.22, r * 0.56);
+        ctx.fillRect(-r * 0.28, -r * 0.45, r * 0.56, r * 0.22);
+        ctx.font = `bold ${Math.max(7, Math.round(9.5 * sc))}px "Noto Sans TC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('RIT', 0, r * 0.34);
+        return;
+      }
+
+      if (type === '休息區') {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        strokeBadgeWithHalo(ctx, fillColor || '#2e7d32', '#0b3b10', haloW, thinW);
+        // 帳篷輪廓與內部醫療小十字
+        ctx.strokeStyle = '#ffffff';
+        ctx.fillStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.6, 2.4 * sc);
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.52);
+        ctx.lineTo(r * 0.64, r * 0.44);
+        ctx.lineTo(-r * 0.64, r * 0.44);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.16, r * 0.44);
+        ctx.lineTo(0, r * 0.08);
+        ctx.lineTo(r * 0.16, r * 0.44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-r * 0.08, -r * 0.25, r * 0.16, r * 0.24);
+        ctx.fillRect(-r * 0.12, -r * 0.21, r * 0.24, r * 0.16);
+        return;
+      }
+
+      if (type === '受困點') {
+        drawDiamondPath(ctx, r * 1.1, r * 1.1);
+        strokeBadgeWithHalo(ctx, fillColor || '#d32f2f', '#ffeb3b', haloW, Math.max(1.6, 2.2 * sc));
+        // 求救人員舉手剪影
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.42, r * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.6, 2.4 * sc);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.4, -r * 0.3);
+        ctx.lineTo(0, -r * 0.04);
+        ctx.lineTo(r * 0.4, -r * 0.3);
+        ctx.moveTo(0, -r * 0.18);
+        ctx.lineTo(0, r * 0.34);
+        ctx.moveTo(0, r * 0.34);
+        ctx.lineTo(-r * 0.24, r * 0.62);
+        ctx.moveTo(0, r * 0.34);
+        ctx.lineTo(r * 0.24, r * 0.62);
+        ctx.stroke();
+        return;
+      }
+
+      if (type === '危害物') {
+        drawDiamondPath(ctx, r * 1.1, r * 1.1);
+        strokeBadgeWithHalo(ctx, fillColor || '#f9a825', '#111111', haloW, Math.max(1.6, 2.2 * sc));
+        ctx.fillStyle = '#111111';
+        ctx.beginPath();
+        ctx.moveTo(r * 0.12, -r * 0.62);
+        ctx.lineTo(-r * 0.34, r * 0.04);
+        ctx.lineTo(r * 0.02, r * 0.04);
+        ctx.lineTo(-r * 0.14, r * 0.62);
+        ctx.lineTo(r * 0.36, -r * 0.06);
+        ctx.lineTo(0, -r * 0.06);
+        ctx.closePath();
+        ctx.fill();
+        return;
+      }
+
+      // 預設 / 1面-4面 / 舊版水線點標記
+      const spec = ICON_BADGE_MAP[type] || { glyph: type.slice(0, 2), bg: '#111111', shape: 'circle' };
+      const fill = fillColor || spec.bg;
+      const fg = fgColor || spec.fg || '#ffffff';
+      if (spec.shape === 'rect') {
+        drawRoundedBadgeRect(ctx, -r * 1.05, -r * 0.78, r * 2.1, r * 1.56, 5 * sc);
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+      }
+      strokeBadgeWithHalo(ctx, fill, '#111111', haloW, thinW);
+      ctx.fillStyle = fg;
+      ctx.font = `bold ${Math.max(8, Math.round(12.5 * sc))}px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(spec.glyph, 0, 1);
+    }
 
     function drawTacticalIcon(ctx, ic, cam, isSelected) {
       const pos = worldToScreen(ic.u, ic.v, cam);
@@ -4507,11 +4925,9 @@
       const y = pos.y;
       const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
       const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
-      const r = 18 * sc;
+      const r = 20 * sc;
       const rotRad = (((ic.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
       const spec = ICON_BADGE_MAP[ic.type] || { glyph: ic.type.slice(0, 2), bg: '#111111', shape: 'circle' };
-      const fill = ic.color || spec.bg;
-      const fg = spec.fg || '#ffffff';
 
       ctx.save();
       ctx.translate(x, y);
@@ -4522,12 +4938,13 @@
         ctx.strokeStyle = '#63c7d6';
         ctx.lineWidth = 3;
         ctx.setLineDash([5, 4]);
-        const boxR = ic.type === '風向' ? r * 1.65 : r + 6;
-        ctx.strokeRect(-boxR, -boxR, boxR * 2, boxR * 2);
+        const boxW = ic.type === '風向' ? r * 1.65 : (spec.wide ? r * 1.38 : r + 6);
+        const boxH = ic.type === '風向' ? r * 1.65 : (spec.wide ? r * 0.98 : r + 6);
+        ctx.strokeRect(-boxW, -boxH, boxW * 2, boxH * 2);
         ctx.setLineDash([]);
-        const handleY = -boxR - 22;
+        const handleY = -boxH - 22;
         ctx.beginPath();
-        ctx.moveTo(0, -boxR);
+        ctx.moveTo(0, -boxH);
         ctx.lineTo(0, handleY);
         ctx.stroke();
         ctx.fillStyle = '#1565c0';
@@ -4571,34 +4988,7 @@
         ctx.fill();
         ctx.stroke();
       } else {
-        ctx.fillStyle = fill;
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1, 2.5 * Math.min(1.5, sc));
-        ctx.beginPath();
-        if (spec.shape === 'rect') {
-          ctx.roundRect ? ctx.roundRect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7, 5 * sc) : ctx.rect(-r * 1.15, -r * 0.85, r * 2.3, r * 1.7);
-        } else if (spec.shape === 'diamond') {
-          ctx.moveTo(0, -r * 1.15);
-          ctx.lineTo(r * 1.15, 0);
-          ctx.lineTo(0, r * 1.15);
-          ctx.lineTo(-r * 1.15, 0);
-          ctx.closePath();
-        } else if (spec.shape === 'triangle') {
-          ctx.moveTo(0, -r * 1.1);
-          ctx.lineTo(r * 1.05, r * 0.9);
-          ctx.lineTo(-r * 1.05, r * 0.9);
-          ctx.closePath();
-        } else {
-          ctx.arc(0, 0, r, 0, Math.PI * 2);
-        }
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = fg;
-        ctx.font = `bold ${Math.max(8, Math.round(13 * sc))}px "Noto Sans TC", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(spec.glyph, 0, spec.shape === 'triangle' ? 4 * sc : 1);
+        drawTacticalVectorGlyph(ctx, ic.type, r, sc, ic.color, spec.fg);
       }
       ctx.restore();
 
@@ -4606,7 +4996,7 @@
       const lblFontPx = Math.max(9, Math.round(12 * sc));
       ctx.font = `bold ${lblFontPx}px "Noto Sans TC", sans-serif`;
       const tw = ctx.measureText(labelText).width;
-      const boxY = (ic.type === '風向' ? r * 1.65 : r) + 4 * sc;
+      const boxY = (ic.type === '風向' ? r * 1.65 : r * 1.08) + 4 * sc;
       const boxH = Math.max(13, 17 * sc);
       ctx.fillStyle = 'rgba(255,255,255,0.92)';
       ctx.fillRect(-tw / 2 - 4, boxY, tw + 8, boxH);
@@ -5402,10 +5792,11 @@
         const pos = worldToScreen(ic.u, ic.v, cam);
         const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
         const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
-        const r = 18 * sc;
-        const boxR = ic.type === '風向' ? r * 1.65 : r + 6;
+        const r = 20 * sc;
+        const spec = ICON_BADGE_MAP[ic.type] || {};
+        const boxH = ic.type === '風向' ? r * 1.65 : (spec.wide ? r * 0.98 : r + 6);
         const rad = (((ic.rotation || 0) + cam.rotDeg) * Math.PI) / 180;
-        const dist = boxR + 22;
+        const dist = boxH + 22;
         const hx = pos.x + dist * Math.sin(rad);
         const hy = pos.y - dist * Math.cos(rad);
         if (Math.hypot(x - hx, y - hy) <= 22) return { kind: 'icon', idx: sketchSelectedIconIdx, cx: pos.x, cy: pos.y };
@@ -5430,7 +5821,9 @@
         const pos = worldToScreen(ic.u, ic.v, cam);
         const zoomScale = Math.pow(2, cam.zoom - (ic.refZoom || 19.8));
         const sc = Math.max(0.28, Math.min(3.5, (ic.scale || 1) * zoomScale));
-        const radius = Math.max(18, (ic.type === '風向' ? 32 : 26) * sc);
+        const spec = ICON_BADGE_MAP[ic.type] || {};
+        const baseR = ic.type === '風向' ? 32 : (spec.wide ? 30 : 27);
+        const radius = Math.max(18, baseR * sc);
         if (Math.hypot(px - pos.x, py - pos.y) <= radius) return i;
       }
       return -1;
