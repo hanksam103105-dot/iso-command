@@ -4,10 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="artifact-type" content="tool">
-  <meta name="design-style" content="aurora">
-  <meta name="theme-color" content="#0c1214">
+  <meta name="design-style" content="taste-white-link-blue">
+  <meta name="theme-color" content="#ffffff">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="ISO Command">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
@@ -15,33 +15,33 @@
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      color-scheme: dark;
-      --background: #0c1214;
-      --surface-container-low: #111a1e;
-      --surface-container: #152024;
-      --surface-container-high: #1c2a30;
-      --on-surface: #edf3f5;
-      --on-surface-variant: #b8ccd4;
-      --outline: #38515c;
-      --outline-variant: #213138;
-      --primary: #63c7d6;
-      --on-primary: #081214;
-      --primary-container: #163840;
-      --on-primary-container: #c7f0f7;
-      --secondary: #5d7882;
-      --tertiary: #87d69b;
-      --error: #f27474;
-      --on-error: #1a0606;
-      --data-1: #63c7d6;
-      --data-2: #87d69b;
-      --data-3: #e8b954;
-      --data-4: #f08c70;
-      --data-context: #415861;
-      --positive: #87d69b;
-      --warning: #e8b954;
-      --focus: #63c7d6;
+      color-scheme: light;
+      --background: #f6f7f9;
+      --surface-container-low: #eff1f5;
+      --surface-container: #ffffff;
+      --surface-container-high: #e8ecf2;
+      --on-surface: #111111;
+      --on-surface-variant: #525866;
+      --outline: #c2c8d2;
+      --outline-variant: #e2e5ea;
+      --primary: #1a4be0;
+      --on-primary: #ffffff;
+      --primary-container: #eaf0ff;
+      --on-primary-container: #1237ab;
+      --secondary: #475569;
+      --tertiary: #0e7a43;
+      --error: #c62828;
+      --on-error: #ffffff;
+      --data-1: #1a4be0;
+      --data-2: #0e7a43;
+      --data-3: #a66006;
+      --data-4: #c62828;
+      --data-context: #64748b;
+      --positive: #0e7a43;
+      --warning: #a66006;
+      --focus: #1a4be0;
 
-      --modal-backdrop: rgba(8, 14, 16, 0.78);
+      --modal-backdrop: rgba(17, 24, 39, 0.48);
       --print-bg: #ffffff;
       --print-fg: #111111;
       --print-border: #222222;
@@ -69,13 +69,14 @@
 
       --hairline: 1px solid var(--outline-variant);
       --hairline-strong: 1px solid var(--outline);
-      --panel-gradient: linear-gradient(180deg, #162226 0%, #111a1e 100%);
+      --panel-gradient: #ffffff;
+      --card-shadow: 0 1px 2px rgba(17, 17, 17, 0.04);
       --heading-tracking: -0.02em;
       --label-tracking: 0.05em;
-      --sage-tint: color-mix(in srgb, var(--tertiary) 14%, transparent);
-      --cyan-tint: color-mix(in srgb, var(--primary) 14%, transparent);
-      --amber-tint: color-mix(in srgb, var(--warning) 16%, transparent);
-      --error-tint: color-mix(in srgb, var(--error) 16%, transparent);
+      --sage-tint: #e7f6ee;
+      --cyan-tint: #eaf0ff;
+      --amber-tint: #fdf2e0;
+      --error-tint: #fdecec;
 
       --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
       --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
@@ -119,7 +120,9 @@
     .cmd-header {
       background: var(--panel-gradient);
       border: var(--hairline);
+      border-top: 3px solid var(--primary);
       border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
       padding: var(--space-md) var(--space-lg);
       display: flex;
       flex-wrap: wrap;
@@ -180,6 +183,7 @@
       background: var(--panel-gradient);
       border: var(--hairline);
       border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
       padding: var(--space-md);
       display: grid;
       gap: 4px;
@@ -215,9 +219,9 @@
     }
     .nav-btn {
       min-height: 48px;
-      border: var(--hairline);
+      border: 1px solid transparent;
       border-radius: var(--rounded);
-      background: var(--surface-container);
+      background: transparent;
       color: var(--on-surface-variant);
       font-weight: 600;
       font-size: 0.95rem;
@@ -227,18 +231,20 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
     }
     .nav-btn:hover { background: var(--surface-container-high); color: var(--on-surface); }
     .nav-btn.active {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
+      background: var(--surface-container);
+      color: var(--primary);
       border-color: var(--primary);
+      box-shadow: 0 1px 3px rgba(26, 75, 224, 0.12);
     }
     .nav-btn.mayday-nav.active {
       background: var(--error-tint);
       color: var(--error);
       border-color: var(--error);
+      box-shadow: 0 1px 3px rgba(198, 40, 40, 0.12);
     }
 
     /* Section Panels */
@@ -249,6 +255,7 @@
       background: var(--panel-gradient);
       border: var(--hairline);
       border-radius: var(--rounded-lg);
+      box-shadow: var(--card-shadow);
       padding: var(--space-lg);
       display: grid;
       gap: var(--space-md);
@@ -291,17 +298,20 @@
     input[type="text"], input[type="number"], select, textarea {
       width: 100%;
       min-height: 44px;
-      background: var(--background);
+      background: #ffffff;
       color: var(--on-surface);
       border: var(--hairline-strong);
       border-radius: var(--rounded);
       padding: 10px 12px;
       font-size: var(--body-size);
+      transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
     }
     select { padding-right: 32px; }
     textarea { min-height: 76px; resize: vertical; }
     input:focus, select:focus, textarea:focus {
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 75, 224, 0.12);
+      outline: none;
     }
 
     .input-row {
@@ -317,7 +327,7 @@
       padding: 8px 14px;
       border-radius: var(--rounded);
       border: var(--hairline-strong);
-      background: var(--surface-container-high);
+      background: #ffffff;
       color: var(--on-surface);
       font-weight: 600;
       font-size: 0.95rem;
@@ -327,16 +337,17 @@
       justify-content: center;
       gap: 6px;
       white-space: nowrap;
-      transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+      box-shadow: 0 1px 1px rgba(17, 17, 17, 0.03);
+      transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
     }
-    .btn:hover { background: var(--primary-container); border-color: var(--primary); }
-    .btn:active { transform: translateY(1px); }
+    .btn:hover { background: var(--surface-container-high); border-color: #9aa3b2; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
     .btn-primary {
       background: var(--primary);
       color: var(--on-primary);
       border-color: var(--primary);
     }
-    .btn-primary:hover { background: var(--on-primary-container); color: var(--on-primary); }
+    .btn-primary:hover { background: #143bb5; border-color: #143bb5; color: #ffffff; }
     .btn-danger {
       background: var(--error-tint);
       color: var(--error);
@@ -346,8 +357,9 @@
     .btn-positive {
       background: var(--sage-tint);
       color: var(--tertiary);
-      border-color: var(--tertiary);
+      border-color: #8fd3ad;
     }
+    .btn-positive:hover { background: var(--tertiary); color: #ffffff; border-color: var(--tertiary); }
     .btn-sm { min-height: 40px; padding: 6px 11px; font-size: 0.88rem; }
 
     .chip-group {
@@ -360,21 +372,20 @@
       padding: 8px 14px;
       border-radius: var(--rounded);
       border: var(--hairline-strong);
-      background: var(--background);
+      background: #ffffff;
       color: var(--on-surface-variant);
-      font-size: 0.94rem;
       cursor: pointer;
       font-size: 0.88rem;
       font-weight: 500;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
     }
-    .chip:hover { color: var(--on-surface); background: var(--surface-container-high); }
+    .chip:hover { color: var(--on-surface); background: var(--surface-container-low); border-color: #9aa3b2; }
     .chip.selected {
       background: var(--cyan-tint);
-      color: var(--primary);
+      color: var(--on-primary-container);
       border-color: var(--primary);
       font-weight: 600;
     }
@@ -611,6 +622,7 @@
       background: var(--surface-container);
       border: var(--hairline-strong);
       border-radius: var(--rounded-lg);
+      box-shadow: 0 18px 40px rgba(17, 24, 39, 0.18);
       padding: var(--space-lg);
       display: grid;
       gap: var(--space-md);
@@ -781,9 +793,10 @@
       cursor: pointer;
     }
     .font-scale-btn.active {
-      background: var(--primary-container);
-      color: var(--on-primary-container);
+      background: #ffffff;
+      color: var(--primary);
       border-color: var(--primary);
+      box-shadow: 0 1px 2px rgba(26, 75, 224, 0.12);
     }
     .sketch-view-tabs {
       display: inline-flex;
@@ -820,7 +833,8 @@
     .b3d-sum-chip.has-fire {
       border-color: var(--error);
       background: var(--error-tint);
-      color: #ffd6d6;
+      color: var(--error);
+      font-weight: 600;
     }
     .doc-subtable {
       width: 100%;
@@ -1205,7 +1219,7 @@
 
         <!-- Inline Building Floor Setup Bar (shared across 2D footprint close & 3D floor edit) -->
         <div class="sketch-icon-actions" id="sketch-building-setup">
-          <span class="field-label" style="color:var(--on-primary-container);">🏢 設定立體建物樓層：</span>
+          <span class="field-label" id="b3d-setup-label" style="color:var(--on-primary-container);">🏢 設定立體建物樓層：</span>
           <input type="text" id="b3d-setup-name" placeholder="棟別 (例：A棟)" style="width:115px; min-height:36px;">
           <span class="field-label">地上</span>
           <input type="number" id="b3d-setup-above" min="1" max="20" value="3" style="width:74px; min-height:36px;">
@@ -2531,6 +2545,9 @@
       }
       if (key === 'isoName' || key === 'incidentName') {
         refreshChipStates();
+      }
+      if (key === 'floorsAbove' || key === 'floorsBelow') {
+        syncBriefingFloorsTo3d();
       }
       updateKpis();
       persistState();
@@ -6886,14 +6903,62 @@
       return Math.round(Math.abs(sum / 2) * 10) / 10;
     }
 
+    function getBriefingFloors() {
+      const rawAbove = parseInt(appState.briefing && appState.briefing.floorsAbove, 10);
+      const rawBelow = parseInt(appState.briefing && appState.briefing.floorsBelow, 10);
+      const hasAbove = !isNaN(rawAbove) && rawAbove > 0;
+      const hasBelow = !isNaN(rawBelow) && rawBelow >= 0 && String((appState.briefing && appState.briefing.floorsBelow) || '').trim() !== '';
+      return {
+        hasInput: hasAbove || hasBelow,
+        hasAbove: hasAbove,
+        above: hasAbove ? Math.max(1, Math.min(20, rawAbove)) : 3,
+        below: hasBelow ? Math.max(0, Math.min(5, rawBelow)) : 0
+      };
+    }
+
+    function syncBriefingFloorsTo3d() {
+      const bf = getBriefingFloors();
+      if (!bf.hasInput) return;
+      const bar = document.getElementById('sketch-building-setup');
+      if (bar && bar.classList.contains('open') && !pendingEditingBuildingId) {
+        const aboveEl = document.getElementById('b3d-setup-above');
+        const belowEl = document.getElementById('b3d-setup-below');
+        const lblEl = document.getElementById('b3d-setup-label');
+        if (aboveEl) aboveEl.value = bf.above;
+        if (belowEl) belowEl.value = bf.below;
+        if (lblEl) lblEl.textContent = `🏢 設定立體建物樓層（已同步簡報表：地上 ${bf.above}F${bf.below ? ' / 地下 B' + bf.below : ''}）：`;
+      }
+      const blds = appState.sketch && appState.sketch.buildings;
+      if (!Array.isArray(blds) || blds.length === 0) return;
+      let changed = false;
+      blds.forEach(function (b, idx) {
+        if (b.syncedFromBriefing === true || (blds.length === 1 && idx === 0 && b.manualFloorsOverride !== true)) {
+          if (b.aboveFloors !== bf.above || b.belowFloors !== bf.below) {
+            b.aboveFloors = bf.above;
+            b.belowFloors = bf.below;
+            b.syncedFromBriefing = true;
+            ensureActiveFloorValid(b);
+            changed = true;
+          }
+        }
+      });
+      if (changed && sketchViewMode === '3d') {
+        updateBuilding3dUiControls();
+        renderBuilding3dCanvas();
+        scheduleSketchSnapshotSave();
+      }
+    }
+
     function openBuildingSetupBar(editBuilding) {
       const bar = document.getElementById('sketch-building-setup');
+      const lblEl = document.getElementById('b3d-setup-label');
       const nameEl = document.getElementById('b3d-setup-name');
       const aboveEl = document.getElementById('b3d-setup-above');
       const belowEl = document.getElementById('b3d-setup-below');
       if (!bar) return;
       if (editBuilding) {
         pendingEditingBuildingId = editBuilding.id;
+        if (lblEl) lblEl.textContent = `🏢 修改立體建物樓層：`;
         if (nameEl) nameEl.value = editBuilding.name || 'A棟';
         if (aboveEl) aboveEl.value = editBuilding.aboveFloors || 3;
         if (belowEl) belowEl.value = editBuilding.belowFloors || 0;
@@ -6902,9 +6967,15 @@
         const nextIdx = (appState.sketch.buildings || []).length;
         const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         const defaultName = `${letters[nextIdx % 26]}棟`;
+        const bf = getBriefingFloors();
+        if (lblEl) {
+          lblEl.textContent = bf.hasInput
+            ? `🏢 設定立體建物樓層（已自動帶入簡報表：地上 ${bf.above}F${bf.below ? ' / 地下 B' + bf.below : ''}）：`
+            : `🏢 設定立體建物樓層：`;
+        }
         if (nameEl) nameEl.value = defaultName;
-        if (aboveEl) aboveEl.value = parseInt(appState.briefing.floorsAbove, 10) || 3;
-        if (belowEl) belowEl.value = parseInt(appState.briefing.floorsBelow, 10) || 0;
+        if (aboveEl) aboveEl.value = bf.above;
+        if (belowEl) belowEl.value = bf.below;
       }
       bar.classList.add('open');
       if (nameEl) nameEl.focus();
@@ -7096,6 +7167,8 @@
           b.name = name;
           b.aboveFloors = above;
           b.belowFloors = below;
+          b.syncedFromBriefing = false;
+          b.manualFloorsOverride = true;
           ensureActiveFloorValid(b);
           showToast(`已更新「${name}」為地上 ${above} 層、地下 ${below} 層`, `ok`);
         }
@@ -7104,11 +7177,15 @@
         const initYaw = pendingBuildingSourceCentroid
           ? (((Math.round(appState.sketch.rotation || 0) + 25) % 360) + 360) % 360
           : 25;
+        const bfNow = getBriefingFloors();
+        const matchesBriefing = bfNow.hasInput && above === bfNow.above && below === bfNow.below;
         const newBld = {
           id: generateId('BLD'),
           name: name,
           aboveFloors: above,
           belowFloors: below,
+          syncedFromBriefing: matchesBriefing,
+          manualFloorsOverride: !matchesBriefing && bfNow.hasInput,
           yawDeg: initYaw,
           floorGap: 1.0,
           localPts: pendingBuildingLocalPts.map(function (p) { return { x: p.x, y: p.y }; }),
@@ -7267,12 +7344,29 @@
         const match = closed.find(function (s) { return s.id === sketchLastNewClosedShapeId; });
         if (match && load2dShapeIntoB3dDraft(match)) {
           autoLoaded = true;
-          showToast(`已自動帶入剛在 2D 框選的形狀，請輸入樓層並按「套用」生成立體圖`, `ok`);
+          const bf = getBriefingFloors();
+          if (blds.length === 0 && bf.hasAbove) {
+            confirmCreateBuilding3d();
+            showToast(`已自動帶入 2D 框線與簡報樓層（地上 ${bf.above} 層${bf.below ? '、地下 ' + bf.below + ' 層' : ''}）生成 3D 分層圖`, `ok`);
+            return;
+          }
+          showToast(
+            bf.hasInput
+              ? `已帶入 2D 框線與簡報樓層（地上 ${bf.above}F${bf.below ? '／地下 B' + bf.below : ''}），按「套用」即生成立體圖`
+              : `已自動帶入剛在 2D 框選的形狀，請輸入樓層並按「套用」生成立體圖`,
+            `ok`
+          );
         }
         sketchLastNewClosedShapeId = '';
       } else if (blds.length === 0 && closed.length > 0) {
         if (load2dShapeIntoB3dDraft(closed[closed.length - 1])) {
           autoLoaded = true;
+          const bf = getBriefingFloors();
+          if (bf.hasAbove) {
+            confirmCreateBuilding3d();
+            showToast(`已自動帶入 2D 框線與簡報樓層（地上 ${bf.above} 層${bf.below ? '、地下 ' + bf.below + ' 層' : ''}）生成 3D 分層圖`, `ok`);
+            return;
+          }
           showToast(`已自動帶入 2D 框線，請輸入樓層並按「套用」生成立體圖`, `ok`);
         }
       }
