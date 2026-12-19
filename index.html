@@ -909,6 +909,7 @@
         </span>
         <button type="button" class="btn btn-sm" onclick="switchTab('settings')">同步與封存</button>
         <button type="button" class="btn btn-primary btn-sm" onclick="switchTab('print')">完整表單/列印</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-reset-current" onclick="resetCurrentFormWithoutSaving(this)">重製</button>
       </div>
     </header>
 
@@ -9592,6 +9593,90 @@
         btn.textContent = `一鍵封存此案件`;
       }
       if (cancelBtn) cancelBtn.style.display = 'none';
+    }
+
+    function resetCurrentFormWithoutSaving(btn) {
+      if (btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = '確認不儲存重製?';
+        showToast(`再點一次將清空目前資料並還原初始頁（不封存，保留歷史封存與雲端設定）`, `warn`);
+        setTimeout(function () {
+          if (btn && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = '重製';
+          }
+        }, 4500);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = '重製';
+      }
+
+      clearTimeout(pushDebounce);
+      clearTimeout(sketchExportDebounce);
+
+      const oldCaseId = appState.caseId;
+      const prevArchives = appState.archives || [];
+      const prevWebhook = appState.webhookUrl || '';
+      const prevWeatherSrc = appState.weatherSource || 'open-meteo';
+      const prevCwaKey = appState.cwaApiKey || '';
+
+      if (oldCaseId) {
+        saveMediaImage(`sketch_${oldCaseId}`, '');
+        saveMediaImage(`basemap_${oldCaseId}`, '');
+      }
+
+      appState = createEmptyState();
+      appState.archives = prevArchives;
+      appState.webhookUrl = prevWebhook;
+      appState.weatherSource = prevWeatherSrc;
+      appState.cwaApiKey = prevCwaKey;
+      resetMedicDraft();
+
+      currentSketchDataUrl = '';
+      invalidateFrozenBasemap();
+      sketchUndoStack = [];
+      sketchRedoStack = [];
+      sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchSelectedPolyVertexIdx = -1;
+      sketchActivePolygon = null;
+      sketchPendingHoseStart = null;
+      sketchTool = 'pen';
+      sketchPendingIcon = '';
+      b3dSelectedMarkerId = '';
+      b3dUndoStack = [];
+      b3dRedoStack = [];
+      b3dDraftPts = [];
+      b3dDraftFrom2d = false;
+      sketchLastNewClosedShapeId = '';
+      sketchViewMode = '2d';
+      cancelCreateBuilding3d();
+      cancelArchiveArm();
+
+      const modal = document.getElementById('time-wheel-modal');
+      if (modal) modal.classList.remove('open');
+      ['settings-msg', 'medic-msg', 'recon-guard-alert'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = '';
+          el.classList.remove('show');
+        }
+      });
+
+      ensureMasterTicker();
+      updateTimerButtons();
+      hydrateAllInputs();
+      updateSketchUiControls();
+      updateBuilding3dUiControls();
+      renderArchives();
+      persistState({ skipPush: true });
+      switchTab('briefing');
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      showToast(`已不儲存重製，還原為全新原始頁面（歷史封存與設定已保留）`, `ok`);
     }
 
     async function loadArchivedCase(idx, btn) {
