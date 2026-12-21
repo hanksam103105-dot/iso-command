@@ -1241,6 +1241,7 @@
             <button type="button" class="chip" id="bm-osm" style="min-height:38px; padding:6px 10px;" onclick="setSketchBasemap('osm')">黑白線圖</button>
             <button type="button" class="chip" id="bm-sat" style="min-height:38px; padding:6px 10px;" onclick="setSketchBasemap('sat')">黑白航照</button>
             <button type="button" class="chip" id="bm-blank" style="min-height:38px; padding:6px 10px;" onclick="setSketchBasemap('blank')">純白底圖</button>
+            <button type="button" class="chip selected" id="btn-toggle-hydrants" style="min-height:38px; padding:6px 10px;" onclick="toggleTaichungHydrants()">🚰 消防栓圖層</button>
             <button type="button" class="btn btn-sm" onclick="adjustSketchZoom(-0.5)">－</button>
             <span class="status-pill" id="sketch-scale-readout">比例尺 ≈ 5m</span>
             <button type="button" class="btn btn-sm" onclick="adjustSketchZoom(0.5)">＋</button>
@@ -1331,9 +1332,17 @@
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteSelectedObject()">刪除</button>
           </div>
 
+          <!-- Selected Taichung Official Fire Hydrant Info Bar -->
+          <div class="sketch-icon-actions" id="sketch-hydrant-actions">
+            <span class="field-label" id="sketch-hydrant-detail" style="color:var(--on-primary-container);">消防栓資訊</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="pinSelectedHydrantAsIcon()">📌 釘選為現場圖示</button>
+            <button type="button" class="btn btn-sm" onclick="closeSelectedHydrant()">✕ 關閉</button>
+          </div>
+
           <div class="sketch-stage" id="sketch-stage">
             <canvas id="sketch-canvas" class="sketch-canvas"></canvas>
           </div>
+          <div class="b3d-summary-strip" id="sketch-nearby-hydrants"></div>
         </div>
 
         <!-- 3D Multi-Building Floor-Stack View -->
@@ -1926,6 +1935,7 @@
         zoom: 19.8,
         rotation: 0,
         basemap: 'emap',
+        showHydrants: true,
         locked: false,
         hasDrawn: false,
         strokes: [],
@@ -2169,6 +2179,7 @@
           zoom: typeof sk.zoom === 'number' ? sk.zoom : 19.8,
           rotation: typeof sk.rotation === 'number' ? (((sk.rotation % 360) + 360) % 360) : 0,
           basemap: (sk.basemap === 'osm' || sk.basemap === 'sat' || sk.basemap === 'blank') ? sk.basemap : 'emap',
+          showHydrants: sk.showHydrants !== false,
           locked: Boolean(sk.locked),
           hasDrawn: Boolean(sk.hasDrawn || (sk.strokes && sk.strokes.length) || (sk.shapes && sk.shapes.length) || (sk.icons && sk.icons.length) || blds.length),
           strokes: Array.isArray(sk.strokes) ? JSON.parse(JSON.stringify(sk.strokes)) : [],
@@ -2506,6 +2517,7 @@
         if (b) b.classList.toggle('active', t === tabName);
       });
       if (tabName === 'sketch') {
+        ensureTaichungHydrantsLoaded();
         setTimeout(function () {
           resizeSketchCanvas();
           renderSketchCanvas();
@@ -5469,6 +5481,395 @@
       ctx.restore();
     }
 
+    /* =========================================================================
+       臺中市官方消防栓地理圖層引擎 (開放資料集 #87042 · 離線空間網格索引)
+       ========================================================================= */
+    let tcHydrantsLoaded = false;
+    let tcHydrantsLoading = false;
+    let tcHydrantUnits = [];
+    let tcHydrantList = [];
+    let tcHydrantGrid = new Map();
+    let tcSelectedHydrantIdx = -1;
+    let tcHydrantMeta = { count: 0, updated: '' };
+    const TC_HYDRANT_CELL = 0.005;
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const toRad = Math.PI / 180;
+      const dLat = (lat2 - lat1) * toRad;
+      const dLon = (lon2 - lon1) * toRad;
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+        + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      return 6371000 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    async function ensureTaichungHydrantsLoaded() {
+      if (tcHydrantsLoaded || tcHydrantsLoading) return;
+      tcHydrantsLoading = true;
+      updateNearbyHydrantsStrip();
+      try {
+        const res = await fetch('./data/taichung-hydrants.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        tcHydrantUnits = Array.isArray(data.units) ? data.units : [];
+        tcHydrantMeta = { count: data.count || 0, updated: data.updated || '' };
+        const raw = Array.isArray(data.items) ? data.items : [];
+        tcHydrantList = new Array(raw.length);
+        tcHydrantGrid = new Map();
+        for (let i = 0; i < raw.length; i++) {
+          const it = raw[i];
+          const lat = it[0], lon = it[1];
+          const m = latLonToMerc(lat, lon);
+          const obj = {
+            idx: i,
+            lat: lat,
+            lon: lon,
+            u: m.u,
+            v: m.v,
+            t: it[2] ? 1 : 0,
+            id: String(it[3] || ''),
+            unit: tcHydrantUnits[it[4]] || '',
+            loc: String(it[5] || '')
+          };
+          tcHydrantList[i] = obj;
+          const gx = Math.floor(lat / TC_HYDRANT_CELL);
+          const gy = Math.floor(lon / TC_HYDRANT_CELL);
+          const key = gx + ',' + gy;
+          let bucket = tcHydrantGrid.get(key);
+          if (!bucket) {
+            bucket = [];
+            tcHydrantGrid.set(key, bucket);
+          }
+          bucket.push(obj);
+        }
+        tcHydrantsLoaded = true;
+      } catch (err) {
+        tcHydrantsLoaded = false;
+      } finally {
+        tcHydrantsLoading = false;
+        updateNearbyHydrantsStrip();
+        renderSketchCanvas();
+      }
+    }
+
+    function queryVisibleHydrants(cam) {
+      if (!tcHydrantsLoaded || !tcHydrantGrid.size) return [];
+      const corners = [
+        screenToWorld(0, 0, cam),
+        screenToWorld(cam.w, 0, cam),
+        screenToWorld(cam.w, cam.h, cam),
+        screenToWorld(0, cam.h, cam)
+      ];
+      let minLat = 90, maxLat = -90, minLon = 180, maxLon = -180;
+      for (let i = 0; i < corners.length; i++) {
+        const ll = mercToLatLon(corners[i].u, corners[i].v);
+        if (ll.lat < minLat) minLat = ll.lat;
+        if (ll.lat > maxLat) maxLat = ll.lat;
+        if (ll.lon < minLon) minLon = ll.lon;
+        if (ll.lon > maxLon) maxLon = ll.lon;
+      }
+      const pad = 0.0004;
+      const gxMin = Math.floor((minLat - pad) / TC_HYDRANT_CELL);
+      const gxMax = Math.floor((maxLat + pad) / TC_HYDRANT_CELL);
+      const gyMin = Math.floor((minLon - pad) / TC_HYDRANT_CELL);
+      const gyMax = Math.floor((maxLon + pad) / TC_HYDRANT_CELL);
+      const out = [];
+      const cx = cam.w / 2, cy = cam.h / 2;
+      for (let gx = gxMin; gx <= gxMax; gx++) {
+        for (let gy = gyMin; gy <= gyMax; gy++) {
+          const bucket = tcHydrantGrid.get(gx + ',' + gy);
+          if (!bucket) continue;
+          for (let k = 0; k < bucket.length; k++) {
+            const h = bucket[k];
+            const sp = worldToScreen(h.u, h.v, cam);
+            if (sp.x >= -24 && sp.x <= cam.w + 24 && sp.y >= -24 && sp.y <= cam.h + 24) {
+              const d2 = (sp.x - cx) * (sp.x - cx) + (sp.y - cy) * (sp.y - cy);
+              out.push({ h: h, sx: sp.x, sy: sp.y, d2: d2 });
+            }
+          }
+        }
+      }
+      if (out.length > 180) {
+        out.sort(function (a, b) { return a.d2 - b.d2; });
+        return out.slice(0, 180);
+      }
+      return out;
+    }
+
+    function queryNearestHydrants(lat, lon, maxDistM, limit) {
+      if (!tcHydrantsLoaded || !tcHydrantGrid.size) return [];
+      const degRadius = maxDistM / 111000;
+      const step = Math.ceil(degRadius / TC_HYDRANT_CELL) + 1;
+      const gx0 = Math.floor(lat / TC_HYDRANT_CELL);
+      const gy0 = Math.floor(lon / TC_HYDRANT_CELL);
+      const hits = [];
+      for (let gx = gx0 - step; gx <= gx0 + step; gx++) {
+        for (let gy = gy0 - step; gy <= gy0 + step; gy++) {
+          const bucket = tcHydrantGrid.get(gx + ',' + gy);
+          if (!bucket) continue;
+          for (let k = 0; k < bucket.length; k++) {
+            const h = bucket[k];
+            const d = haversineMeters(lat, lon, h.lat, h.lon);
+            if (d <= maxDistM) {
+              hits.push({ h: h, dist: Math.round(d) });
+            }
+          }
+        }
+      }
+      hits.sort(function (a, b) { return a.dist - b.dist; });
+      return hits.slice(0, limit || 3);
+    }
+
+    function drawTaichungHydrantLayer(ctx, w, h, cam) {
+      if (appState.sketch.showHydrants === false) return;
+      if (!tcHydrantsLoaded) {
+        ensureTaichungHydrantsLoaded();
+        return;
+      }
+      ctx.save();
+      if (cam.zoom < 15.2) {
+        const msg = `🚰 放大地圖以顯示臺中市消防栓（共 ${tcHydrantList.length.toLocaleString()} 支）`;
+        ctx.font = '600 12px "Noto Sans TC", sans-serif';
+        const tw = ctx.measureText(msg).width;
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = '#c2c8d2';
+        ctx.lineWidth = 1;
+        ctx.fillRect(14, 14, tw + 18, 26);
+        ctx.strokeRect(14, 14, tw + 18, 26);
+        ctx.fillStyle = '#111111';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(msg, 23, 27);
+        ctx.restore();
+        return;
+      }
+
+      const visible = queryVisibleHydrants(cam);
+      const r = cam.zoom >= 19 ? 10.5 : (cam.zoom >= 17.5 ? 8.8 : 7);
+      const showLabels = cam.zoom >= 18.0;
+      const placedLabels = [];
+
+      for (let i = 0; i < visible.length; i++) {
+        const item = visible[i];
+        const hd = item.h;
+        const sx = item.sx;
+        const sy = item.sy;
+        const isSel = hd.idx === tcSelectedHydrantIdx;
+
+        if (isSel) {
+          ctx.beginPath();
+          ctx.arc(sx, sy, r + 6, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(245, 124, 0, 0.24)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#f57c00';
+          ctx.stroke();
+        }
+
+        if (hd.t === 1) {
+          // 地上式：紅底白框圓形「上」
+          ctx.fillStyle = '#d32f2f';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          if (r >= 8) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(r * 1.05)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('上', sx, sy + 0.5);
+          }
+        } else {
+          // 地下式：藍底白框圓角方塊「下」
+          const hs = r * 0.92;
+          ctx.fillStyle = '#1565c0';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(sx - hs, sy - hs, hs * 2, hs * 2, 3.5);
+          } else {
+            ctx.rect(sx - hs, sy - hs, hs * 2, hs * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+          if (r >= 8) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = `bold ${Math.round(r * 1.05)}px "Noto Sans TC", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('下', sx, sy + 0.5);
+          }
+        }
+
+        if (showLabels || isSel) {
+          const lbl = '#' + hd.id;
+          const lx = sx;
+          const ly = sy + r + 10;
+          let clash = false;
+          if (!isSel) {
+            for (let j = 0; j < placedLabels.length; j++) {
+              if (Math.abs(placedLabels[j].x - lx) < 42 && Math.abs(placedLabels[j].y - ly) < 13) {
+                clash = true;
+                break;
+              }
+            }
+          }
+          if (!clash) {
+            placedLabels.push({ x: lx, y: ly });
+            ctx.font = 'bold 11px "Geist Mono", "Noto Sans TC", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+            ctx.strokeText(lbl, lx, ly);
+            ctx.fillStyle = hd.t === 1 ? '#b71c1c' : '#0d47a1';
+            ctx.fillText(lbl, lx, ly);
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function hitTestTaichungHydrant(x, y, cam) {
+      if (appState.sketch.showHydrants === false || !tcHydrantsLoaded || cam.zoom < 15.2) return -1;
+      const visible = queryVisibleHydrants(cam);
+      let bestIdx = -1;
+      let bestDist = 22;
+      for (let i = 0; i < visible.length; i++) {
+        const d = Math.hypot(x - visible[i].sx, y - visible[i].sy);
+        if (d <= bestDist) {
+          bestDist = d;
+          bestIdx = visible[i].h.idx;
+        }
+      }
+      return bestIdx;
+    }
+
+    function updateHydrantDetailBar() {
+      const bar = document.getElementById('sketch-hydrant-actions');
+      const txt = document.getElementById('sketch-hydrant-detail');
+      if (!bar) return;
+      const hd = tcHydrantList[tcSelectedHydrantIdx];
+      if (!hd || appState.sketch.showHydrants === false) {
+        bar.classList.remove('open');
+        return;
+      }
+      const distM = Math.round(haversineMeters(appState.sketch.lat, appState.sketch.lon, hd.lat, hd.lon));
+      const kindLbl = hd.t === 1 ? '🔴 地上式消防栓' : '🟦 地下式消防栓';
+      if (txt) {
+        txt.textContent = `${kindLbl} #${hd.id} · 距圖心約 ${distM}m · ${hd.unit}${hd.loc ? '｜' + hd.loc : ''}`;
+      }
+      bar.classList.add('open');
+    }
+
+    function selectTaichungHydrant(idx) {
+      tcSelectedHydrantIdx = idx;
+      sketchSelectedIconIdx = -1;
+      sketchSelectedShapeIdx = -1;
+      sketchSelectedPolyVertexIdx = -1;
+      updateSketchUiControls();
+      renderSketchCanvas();
+    }
+
+    function closeSelectedHydrant() {
+      if (tcSelectedHydrantIdx < 0) return;
+      tcSelectedHydrantIdx = -1;
+      updateHydrantDetailBar();
+      renderSketchCanvas();
+    }
+
+    function focusTaichungHydrant(idx) {
+      const hd = tcHydrantList[idx];
+      if (!hd) return;
+      appState.sketch.showHydrants = true;
+      tcSelectedHydrantIdx = idx;
+      if (!appState.sketch.locked) {
+        appState.sketch.lat = hd.lat;
+        appState.sketch.lon = hd.lon;
+        if (appState.sketch.zoom < 19.2) appState.sketch.zoom = 19.5;
+        invalidateFrozenBasemap();
+      }
+      updateSketchUiControls();
+      renderSketchCanvas();
+      persistState({ skipPush: true });
+    }
+
+    function pinSelectedHydrantAsIcon() {
+      const hd = tcHydrantList[tcSelectedHydrantIdx];
+      if (!hd) return;
+      pushSketchUndo();
+      if (!appState.sketch.locked) {
+        captureFrozenBasemap();
+        appState.sketch.locked = true;
+      }
+      const rotDeg = typeof appState.sketch.rotation === 'number' ? appState.sketch.rotation : 0;
+      appState.sketch.icons.push({
+        id: generateId('ICN'),
+        type: '消防栓',
+        label: `${hd.t === 1 ? '上' : '下'}#${hd.id}`,
+        u: hd.u,
+        v: hd.v,
+        refZoom: appState.sketch.zoom,
+        scale: 1,
+        rotation: (((-rotDeg) % 360) + 360) % 360
+      });
+      appState.sketch.hasDrawn = true;
+      tcSelectedHydrantIdx = -1;
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+      showToast(`已將「${hd.t === 1 ? '地上式' : '地下式'} #${hd.id}」釘選為現場圖示`, `ok`);
+    }
+
+    function toggleTaichungHydrants() {
+      appState.sketch.showHydrants = appState.sketch.showHydrants === false;
+      if (appState.sketch.showHydrants) {
+        ensureTaichungHydrantsLoaded();
+      } else {
+        tcSelectedHydrantIdx = -1;
+      }
+      updateSketchUiControls();
+      renderSketchCanvas();
+      scheduleSketchSnapshotSave();
+      persistState({ skipPush: true });
+    }
+
+    function updateNearbyHydrantsStrip() {
+      const strip = document.getElementById('sketch-nearby-hydrants');
+      if (!strip) return;
+      if (appState.sketch.showHydrants === false) {
+        strip.style.display = 'none';
+        return;
+      }
+      strip.style.display = '';
+      if (tcHydrantsLoading) {
+        strip.innerHTML = `<span class="b3d-sum-chip">🚰 載入臺中市消防栓圖資中...</span>`;
+        return;
+      }
+      if (!tcHydrantsLoaded) {
+        strip.innerHTML = `<span class="b3d-sum-chip">🚰 臺中市消防栓圖層待機中（點「消防栓圖層」載入）</span>`;
+        return;
+      }
+      const near = queryNearestHydrants(appState.sketch.lat, appState.sketch.lon, 500, 3);
+      if (!near.length) {
+        strip.innerHTML = `<span class="b3d-sum-chip">🚰 臺中市消防栓圖層已載入（${tcHydrantList.length.toLocaleString()} 支）· 目前圖心半徑 500m 內無列管點位</span>`;
+        return;
+      }
+      const legend = `<span class="b3d-sum-chip" style="font-weight:600;">🚰 附近消防栓（🔴地上 🟦地下）：</span>`;
+      const chips = near.map(function (n) {
+        const hd = n.h;
+        const badge = hd.t === 1 ? '🔴上' : '🟦下';
+        const shortLoc = hd.loc.length > 18 ? hd.loc.slice(0, 18) + '…' : hd.loc;
+        const isSel = hd.idx === tcSelectedHydrantIdx;
+        return `<button type="button" class="b3d-sum-chip" style="cursor:pointer;${isSel ? 'border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container);font-weight:600;' : ''}" onclick="focusTaichungHydrant(${hd.idx})">${badge}#${escapeHtml(hd.id)} · ${n.dist}m${shortLoc ? ' · ' + escapeHtml(shortLoc) : ''}</button>`;
+      }).join('');
+      strip.innerHTML = legend + chips;
+    }
+
     function renderSketchCanvas() {
       if (!sketchCanvas || !sketchCtx) return;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -5483,6 +5884,7 @@
       sketchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       drawBackgroundLayer(sketchCtx, w, h, cam);
+      drawTaichungHydrantLayer(sketchCtx, w, h, cam);
 
       const sk = appState.sketch;
       (sk.shapes || []).forEach(function (sh, idx) {
@@ -5721,6 +6123,10 @@
           delVtxBtn.style.display = (selShape.type === 'polygon' && sketchSelectedPolyVertexIdx >= 0 && (selShape.pts || []).length > 3) ? '' : 'none';
         }
       }
+      const hydBtn = document.getElementById('btn-toggle-hydrants');
+      if (hydBtn) hydBtn.classList.toggle('selected', appState.sketch.showHydrants !== false);
+      updateHydrantDetailBar();
+      updateNearbyHydrantsStrip();
     }
 
     function pushSketchUndo() {
@@ -5741,6 +6147,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       updateSketchUiControls();
@@ -5760,6 +6167,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       updateSketchUiControls();
@@ -5792,6 +6200,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       updateSketchUiControls();
@@ -5943,6 +6352,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       if (!appState.sketch.locked) {
@@ -6479,8 +6889,9 @@
           sketchSelectedIconIdx = -1;
           sketchSelectedShapeIdx = hitShapeIdx;
           sketchSelectedPolyVertexIdx = -1;
-          updateSketchUiControls();
           if (hitShapeIdx >= 0) {
+            tcSelectedHydrantIdx = -1;
+            updateSketchUiControls();
             pushSketchUndo();
             const sh = appState.sketch.shapes[hitShapeIdx];
             sketchDragMode = 'move-shape';
@@ -6491,6 +6902,10 @@
               cu: sh.cu, cv: sh.cv,
               u1: sh.u1, v1: sh.v1, u2: sh.u2, v2: sh.v2
             };
+          } else {
+            const hitHyd = hitTestTaichungHydrant(x, y, cam);
+            tcSelectedHydrantIdx = hitHyd;
+            updateSketchUiControls();
           }
           renderSketchCanvas();
           return;
@@ -6733,11 +7148,17 @@
             const ny = 42;
             if (Math.hypot(sketchDragStart.x - nx, sketchDragStart.y - ny) <= 30) {
               resetSketchMapRotation();
+            } else {
+              const hitHyd = hitTestTaichungHydrant(sketchDragStart.x, sketchDragStart.y, cam);
+              if (hitHyd >= 0) selectTaichungHydrant(hitHyd);
+              else closeSelectedHydrant();
             }
           }
           if (activePointers.size === 0 && sketchDragMode) {
             sketchDragMode = '';
             sketchPinchAnchorWorld = null;
+            updateNearbyHydrantsStrip();
+            updateHydrantDetailBar();
             persistState({ skipPush: true });
           }
           return;
@@ -9282,7 +9703,7 @@
       }
       const modal = clone.querySelector('#time-wheel-modal');
       if (modal) modal.classList.remove('open');
-      ['sketch-poly-actions', 'sketch-icon-actions'].forEach(function (id) {
+      ['sketch-poly-actions', 'sketch-icon-actions', 'sketch-hydrant-actions'].forEach(function (id) {
         const bar = clone.querySelector('#' + id);
         if (bar) bar.classList.remove('open');
       });
@@ -9559,6 +9980,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       b3dSelectedMarkerId = '';
@@ -9641,6 +10063,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       sketchTool = 'pen';
@@ -9717,6 +10140,7 @@
       sketchSelectedIconIdx = -1;
       sketchSelectedShapeIdx = -1;
       sketchSelectedPolyVertexIdx = -1;
+      tcSelectedHydrantIdx = -1;
       sketchActivePolygon = null;
       sketchPendingHoseStart = null;
       b3dSelectedMarkerId = '';
@@ -9936,6 +10360,7 @@
       bindGlobalListeners();
       bindSketchPointerEvents();
       bindBuilding3dEvents();
+      setTimeout(function () { ensureTaichungHydrantsLoaded(); }, 600);
 
       let loaded = null;
       const embedded = readEmbeddedSnapshot();

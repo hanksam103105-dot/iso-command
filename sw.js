@@ -1,8 +1,9 @@
-const CACHE_NAME = 'iso-command-pwa-v3.10';
+const CACHE_NAME = 'iso-command-pwa-v3.11';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './data/taichung-hydrants.json',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
