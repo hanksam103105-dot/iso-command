@@ -360,6 +360,18 @@
       border-color: #8fd3ad;
     }
     .btn-positive:hover { background: var(--tertiary); color: #ffffff; border-color: var(--tertiary); }
+    .btn-undo {
+      background: #e6f4ea;
+      color: #137333;
+      border-color: #81c995;
+    }
+    .btn-undo:hover { background: #d2ecd9; border-color: #4caf6a; color: #0d5424; }
+    .btn-redo {
+      background: #fef7e0;
+      color: #8a5300;
+      border-color: #f4c84c;
+    }
+    .btn-redo:hover { background: #fdeeb8; border-color: #d99b00; color: #663d00; }
     .btn-sm { min-height: 40px; padding: 6px 11px; font-size: 0.88rem; }
 
     .chip-group {
@@ -1275,8 +1287,8 @@
             <button type="button" class="chip selected" data-sketch-width="5" style="min-height:36px; padding:4px 9px;" onclick="setSketchWidth(5)">中</button>
             <button type="button" class="chip" data-sketch-width="9" style="min-height:36px; padding:4px 9px;" onclick="setSketchWidth(9)">粗</button>
 
-            <button type="button" class="btn btn-sm" onclick="sketchUndo()">復原</button>
-            <button type="button" class="btn btn-sm" onclick="sketchRedo()">重做</button>
+            <button type="button" class="btn btn-undo btn-sm" id="btn-sketch-undo" onclick="sketchUndo()">復原</button>
+            <button type="button" class="btn btn-redo btn-sm" id="btn-sketch-redo" onclick="sketchRedo()">重做</button>
             <button type="button" class="btn btn-danger btn-sm" id="btn-sketch-clear" onclick="sketchClearDrawings(this)">清空繪圖</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="downloadSketchPng()">下載 PNG</button>
           </div>
@@ -1320,7 +1332,7 @@
           <!-- Selected ICON / Shape Inline Editor -->
           <div class="sketch-icon-actions" id="sketch-icon-actions">
             <span class="field-label" id="sketch-sel-title" style="color:var(--on-primary-container);">已選取：</span>
-            <input type="text" id="sketch-icon-label-input" placeholder="標註文字 (例：西屯11)" style="width:155px; min-height:36px;" oninput="updateSelectedIconLabel(this.value)">
+            <input type="text" id="sketch-icon-label-input" placeholder="選填標註 (留空不顯示名稱)" style="width:175px; min-height:36px;" oninput="updateSelectedIconLabel(this.value)">
             <button type="button" class="btn btn-sm" id="btn-rot-ccw" onclick="rotateSelectedObject(-15)">↺ -15°</button>
             <button type="button" class="btn btn-sm" id="btn-rot-cw" onclick="rotateSelectedObject(15)">↻ +15°</button>
             <button type="button" class="btn btn-sm" id="btn-sync-wind" onclick="syncSelectedWindIcon()">🧭 同步氣象風向</button>
@@ -1361,8 +1373,8 @@
             <button type="button" class="btn btn-sm" id="btn-b3d-yaw-cw" onclick="adjustBuilding3dYaw(15)">↻ +15°</button>
             <button type="button" class="btn btn-sm" id="btn-b3d-gap-dn" onclick="adjustBuilding3dGap(-0.2)">層距－</button>
             <button type="button" class="btn btn-sm" id="btn-b3d-gap-up" onclick="adjustBuilding3dGap(0.2)">層距＋</button>
-            <button type="button" class="btn btn-sm" id="btn-b3d-undo" onclick="b3dUndo()">復原</button>
-            <button type="button" class="btn btn-sm" id="btn-b3d-redo" onclick="b3dRedo()">重做</button>
+            <button type="button" class="btn btn-undo btn-sm" id="btn-b3d-undo" onclick="b3dUndo()">復原</button>
+            <button type="button" class="btn btn-redo btn-sm" id="btn-b3d-redo" onclick="b3dRedo()">重做</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="downloadBuilding3dPng()">下載 3D PNG</button>
             <button type="button" class="btn btn-sm" onclick="downloadCombinedSketchPng()">下載 2D+3D 合圖</button>
           </div>
@@ -1638,10 +1650,11 @@
           <div class="timer-card" id="rit-countdown-card">
             <span class="field-label">RIT 救援目標倒數計時</span>
             <div class="timer-digits" id="rit-countdown-digits">10:00</div>
+            <span class="field-label" id="rit-status-hint">背景持續計時 · 手動關閉才停止</span>
             <div class="input-row">
               <input type="number" id="rit-target-min" min="1" max="60" value="10" oninput="setRitTargetMinutes(this.value)">
               <button type="button" class="btn btn-primary btn-sm" onclick="toggleRitCountdown()" id="btn-rit-toggle">啟動倒數</button>
-              <button type="button" class="btn btn-sm" onclick="resetRitCountdown()">重設</button>
+              <button type="button" class="btn btn-sm" id="btn-rit-reset" onclick="resetRitCountdown(this)">重設</button>
             </div>
           </div>
 
@@ -3581,7 +3594,9 @@
       const ritBtn = document.getElementById('btn-rit-toggle');
       if (ritBtn) {
         const defaultSec = (Math.max(1, parseInt(appState.mayday.ritTargetMin, 10) || 10)) * 60;
-        ritBtn.textContent = t.rit.running ? '暫停' : (t.rit.remainSec !== defaultSec ? '繼續倒數' : '啟動倒數');
+        ritBtn.textContent = t.rit.running ? '停止計時' : (t.rit.remainSec !== defaultSec ? '繼續倒數' : '啟動倒數');
+        ritBtn.classList.toggle('btn-danger', Boolean(t.rit.running));
+        ritBtn.classList.toggle('btn-primary', !t.rit.running);
       }
       const scbaBtn = document.getElementById('btn-scba-toggle');
       if (scbaBtn) {
@@ -3668,15 +3683,32 @@
       updateTimerButtons();
       ensureMasterTicker();
       renderTimers();
+      updateKpis();
       persistState({ skipPush: true });
     }
 
-    function resetRitCountdown() {
+    function resetRitCountdown(btn) {
+      if (appState.timers.rit.running && btn && btn.dataset.armed !== 'true') {
+        btn.dataset.armed = 'true';
+        btn.textContent = '確定重設?';
+        setTimeout(function () {
+          if (btn && btn.dataset.armed === 'true') {
+            btn.dataset.armed = 'false';
+            btn.textContent = '重設';
+          }
+        }, 4000);
+        return;
+      }
+      if (btn) {
+        btn.dataset.armed = 'false';
+        btn.textContent = '重設';
+      }
       const mins = Math.max(1, parseInt(appState.mayday.ritTargetMin, 10) || 10);
       appState.timers.rit = { running: false, endAt: null, remainSec: mins * 60, warned3m: false, expiredNotified: false };
       updateTimerButtons();
       ensureMasterTicker();
       renderTimers();
+      updateKpis();
       persistState({ skipPush: true });
     }
 
@@ -3971,7 +4003,19 @@
       const ritSec = getRitRemainSec();
       const ritDigits = document.getElementById('rit-countdown-digits');
       const ritCard = document.getElementById('rit-countdown-card');
-      if (ritDigits) ritDigits.textContent = formatMMSS(ritSec);
+      const ritHint = document.getElementById('rit-status-hint');
+      if (ritDigits) {
+        ritDigits.textContent = ritSec < 0 ? `超時 +${formatMMSS(Math.abs(ritSec))}` : formatMMSS(ritSec);
+      }
+      if (ritHint) {
+        if (appState.timers.rit.running) {
+          ritHint.textContent = ritSec <= 0
+            ? `🚨 已超時仍持續計時（手動按停止才中止）`
+            : `● 背景持續計時中（手動按停止才中止）`;
+        } else {
+          ritHint.textContent = `背景持續計時 · 手動關閉才停止`;
+        }
+      }
       if (ritCard) {
         ritCard.classList.remove('state-warn', 'state-crit');
         if (ritSec <= 0) ritCard.classList.add('state-crit');
@@ -5348,21 +5392,24 @@
       }
       ctx.restore();
 
-      const labelText = ic.label || ic.type;
-      const lblFontPx = Math.max(11, Math.round(13 * sc));
-      ctx.font = `bold ${lblFontPx}px "Noto Sans TC", sans-serif`;
-      const tw = ctx.measureText(labelText).width;
-      const boxY = (ic.type === '風向' ? r * 1.65 : r * 1.08) + 4 * sc;
-      const boxH = Math.max(15, 19 * sc);
-      ctx.fillStyle = 'rgba(255,255,255,0.92)';
-      ctx.fillRect(-tw / 2 - 4, boxY, tw + 8, boxH);
-      ctx.strokeStyle = '#222222';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(-tw / 2 - 4, boxY, tw + 8, boxH);
-      ctx.fillStyle = '#111111';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(labelText, 0, boxY + boxH / 2 + 0.5);
+      const rawLabel = (ic.label || '').trim();
+      const labelText = (rawLabel && rawLabel !== ic.type) ? rawLabel : '';
+      if (labelText) {
+        const lblFontPx = Math.max(11, Math.round(13 * sc));
+        ctx.font = `bold ${lblFontPx}px "Noto Sans TC", sans-serif`;
+        const tw = ctx.measureText(labelText).width;
+        const boxY = (ic.type === '風向' ? r * 1.65 : r * 1.08) + 4 * sc;
+        const boxH = Math.max(15, 19 * sc);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.fillRect(-tw / 2 - 4, boxY, tw + 8, boxH);
+        ctx.strokeStyle = '#222222';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(-tw / 2 - 4, boxY, tw + 8, boxH);
+        ctx.fillStyle = '#111111';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, 0, boxY + boxH / 2 + 0.5);
+      }
 
       ctx.restore();
     }
@@ -6088,8 +6135,12 @@
 
       if (actBar) actBar.classList.toggle('open', Boolean(selIcon || selShape));
       if (selIcon) {
-        if (selTitle) selTitle.textContent = `已選取圖示（${Math.round(selIcon.rotation || 0)}°）：`;
-        if (lblInp) { lblInp.style.display = ''; lblInp.value = selIcon.label || selIcon.type; }
+        if (selTitle) selTitle.textContent = `已選取 ${selIcon.type}（${Math.round(selIcon.rotation || 0)}°）：`;
+        if (lblInp) {
+          lblInp.style.display = '';
+          const curLbl = (selIcon.label || '').trim();
+          lblInp.value = (curLbl && curLbl !== selIcon.type) ? curLbl : '';
+        }
         if (rotCcw) rotCcw.style.display = '';
         if (rotCw) rotCw.style.display = '';
         if (syncWindBtn) syncWindBtn.style.display = selIcon.type === '風向' ? '' : 'none';
@@ -6459,9 +6510,6 @@
       }
       pushSketchUndo();
       ic.rotation = deg;
-      if (appState.briefing.windDir) {
-        ic.label = appState.briefing.windDir.split(' ')[0];
-      }
       updateSketchUiControls();
       renderSketchCanvas();
       scheduleSketchSnapshotSave();
@@ -6783,11 +6831,10 @@
         if (sketchTool === 'icon' && sketchPendingIcon) {
           pushSketchUndo();
           let initRot = (((-cam.rotDeg) % 360) + 360) % 360;
-          let initLabel = sketchPendingIcon;
+          let initLabel = '';
           if (sketchPendingIcon === '風向') {
             const windArrowDeg = getWindBlowArrowDeg();
             if (windArrowDeg !== null) initRot = windArrowDeg;
-            if (appState.briefing.windDir) initLabel = appState.briefing.windDir.split(' ')[0];
           }
           appState.sketch.icons.push({
             id: generateId('ICN'),
@@ -9231,19 +9278,33 @@
       if (kpiReconR) kpiReconR.textContent = `第 ${appState.recon.round} 次環視${doneCnt === 4 ? ' (已備妥可記錄完成時間)' : '進行中'}`;
 
       const elSec = getElapsedSec();
+      const ritSec = getRitRemainSec();
+      const ritRunning = Boolean(appState.timers.rit && appState.timers.rit.running);
+      const ritDefaultSec = (Math.max(1, parseInt(appState.mayday.ritTargetMin, 10) || 10)) * 60;
+      const ritActive = ritRunning || ritSec !== ritDefaultSec;
+      const ritTag = ritSec < 0 ? `RIT +${formatMMSS(Math.abs(ritSec))}` : `RIT ${formatMMSS(ritSec)}`;
       const crit = getMostCriticalVictim();
       const kpiMay = document.getElementById('kpi-mayday');
       const kpiScba = document.getElementById('kpi-scba-min');
+      const navMay = document.getElementById('nav-mayday');
+      if (navMay) {
+        navMay.textContent = ritRunning
+          ? `5. Mayday / RIT · ${ritSec < 0 ? '+' + formatMMSS(Math.abs(ritSec)) : formatMMSS(ritSec)}`
+          : `5. Mayday / RIT`;
+      }
       if (kpiMay) {
+        const parts = [];
         if (appState.mayday.confirmTime) {
-          kpiMay.textContent = (appState.timers.elapsed.running || elSec > 0)
+          parts.push((appState.timers.elapsed.running || elSec > 0)
             ? `MAYDAY ${appState.mayday.confirmTime} (${formatMMSS(elSec)})`
-            : `MAYDAY ${appState.mayday.confirmTime}`;
+            : `MAYDAY ${appState.mayday.confirmTime}`);
         } else if (appState.timers.elapsed.running || elSec > 0) {
-          kpiMay.textContent = `計時 ${formatMMSS(elSec)}`;
-        } else {
-          kpiMay.textContent = `待命警戒`;
+          parts.push(`正計時 ${formatMMSS(elSec)}`);
         }
+        if (ritActive) {
+          parts.push(ritRunning ? `● ${ritTag}` : `${ritTag} (暫停)`);
+        }
+        kpiMay.textContent = parts.length ? parts.join(' | ') : `待命警戒`;
       }
       if (kpiScba) {
         if (crit.victim) {
@@ -9254,6 +9315,9 @@
             ? `SCBA(${who})：${formatMMSS(crit.sec)} (~${liveBar} bar)`
             : `SCBA(${who})：00:00 (耗盡)`;
           kpiScba.className = (crit.sec <= 300 || liveBar <= 50) ? `kpi-sub danger` : `kpi-sub`;
+        } else if (ritRunning) {
+          kpiScba.textContent = ritSec <= 0 ? `RIT 已超時 · 背景持續計時中` : `RIT 背景計時中 · 手動停止才中止`;
+          kpiScba.className = ritSec <= 180 ? `kpi-sub danger` : `kpi-sub warn`;
         } else {
           kpiScba.textContent = `SCBA 預估：-- 分`;
           kpiScba.className = `kpi-sub`;
@@ -10318,10 +10382,21 @@
       window.addEventListener('offline', function () {
         updateSyncIndicator('offline');
       });
+      function resumeRunningTimers() {
+        ensureMasterTicker();
+        tickTimers();
+      }
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) {
-          tickTimers();
+        if (document.hidden) {
+          writeLocalState(activeStorageKey, appState);
+        } else {
+          resumeRunningTimers();
         }
+      });
+      window.addEventListener('pageshow', resumeRunningTimers);
+      window.addEventListener('focus', resumeRunningTimers);
+      window.addEventListener('pagehide', function () {
+        writeLocalState(activeStorageKey, appState);
       });
 
       const maydayInput = document.getElementById('mayday-log-input');
