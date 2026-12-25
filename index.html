@@ -266,44 +266,113 @@
     .kpi-sub.warn { color: var(--warning); }
     .kpi-sub.danger { color: var(--error); }
 
-    /* Primary Mode Switcher */
+    /* Primary Mode Switcher (Scheme A: Elevated Step Cards + Circular Number Badges) */
     .nav-bar {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(156px, 100%), 1fr));
-      gap: var(--space-sm);
+      grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr));
+      gap: 10px;
       background: var(--surface-container-low);
-      padding: var(--space-sm);
+      padding: 10px;
       border: var(--hairline);
       border-radius: var(--rounded-lg);
     }
     .nav-btn {
-      min-height: 48px;
-      border: 1px solid transparent;
+      min-height: 52px;
+      border: var(--hairline-strong);
       border-radius: var(--rounded);
-      background: transparent;
-      color: var(--on-surface-variant);
+      background: var(--surface-container);
+      color: var(--on-surface);
       font-weight: 600;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       padding: 8px 12px;
       cursor: pointer;
       display: flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+      justify-content: flex-start;
+      gap: 9px;
+      text-align: left;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
+      transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
     }
-    .nav-btn:hover { background: var(--surface-container-high); color: var(--on-surface); }
-    .nav-btn.active {
-      background: var(--surface-container);
-      color: var(--primary);
+    .nav-btn:hover {
+      background: var(--surface-container-high);
       border-color: var(--primary);
-      box-shadow: 0 1px 3px rgba(26, 75, 224, 0.12);
+      transform: translateY(-1px);
     }
-    .nav-btn.mayday-nav.active {
+    .nav-step-num {
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border-radius: var(--rounded-full);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--cyan-tint);
+      color: var(--primary);
+    }
+    .nav-step-txt {
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .nav-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 4px 12px rgba(26, 75, 224, 0.28);
+    }
+    .nav-btn.active .nav-step-num {
+      background: #ffffff;
+      color: var(--primary);
+    }
+    .nav-btn.mayday-nav {
       background: var(--error-tint);
       color: var(--error);
+      border-color: rgba(198, 40, 40, 0.38);
+    }
+    .nav-btn.mayday-nav .nav-step-num {
+      background: var(--error);
+      color: #ffffff;
+    }
+    .nav-btn.mayday-nav:hover {
       border-color: var(--error);
-      box-shadow: 0 1px 3px rgba(198, 40, 40, 0.12);
+    }
+    .nav-btn.mayday-nav.active {
+      background: var(--error);
+      color: #ffffff;
+      border-color: var(--error);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.3);
+    }
+    .nav-btn.mayday-nav.active .nav-step-num {
+      background: #ffffff;
+      color: var(--error);
+    }
+    .btn-fs-prominent {
+      background: var(--primary);
+      color: #ffffff;
+      border: 2px solid var(--primary);
+      min-height: 42px;
+      padding: 7px 16px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(26, 75, 224, 0.26);
+    }
+    .btn-fs-prominent:hover {
+      background: #143bb5;
+      border-color: #143bb5;
+      color: #ffffff;
+    }
+    .btn-fs-prominent.is-fs {
+      background: var(--error);
+      border-color: var(--error);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(198, 40, 40, 0.32);
+    }
+    .btn-fs-prominent.is-fs:hover {
+      background: #a51d1d;
+      border-color: #a51d1d;
     }
 
     /* Section Panels */
@@ -1101,13 +1170,13 @@
     </section>
 
     <nav class="nav-bar no-print" aria-label="主要功能模組">
-      <button type="button" class="nav-btn active" id="nav-briefing" onclick="switchTab('briefing')">1. 簡報與危害管制</button>
-      <button type="button" class="nav-btn" id="nav-sketch" onclick="switchTab('sketch')">2. 現場手繪圖</button>
-      <button type="button" class="nav-btn" id="nav-recon" onclick="switchTab('recon')">3. 360° RECON</button>
-      <button type="button" class="nav-btn" id="nav-medic" onclick="switchTab('medic')">4. MEDIC 動態評估</button>
-      <button type="button" class="nav-btn mayday-nav" id="nav-mayday" onclick="switchTab('mayday')">5. Mayday / RIT</button>
-      <button type="button" class="nav-btn" id="nav-print" onclick="switchTab('print')">6. 完整表單檢視</button>
-      <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')">7. 同步 / 封存 / 分享</button>
+      <button type="button" class="nav-btn active" id="nav-briefing" onclick="switchTab('briefing')"><span class="nav-step-num">1</span><span class="nav-step-txt">簡報與危害管制</span></button>
+      <button type="button" class="nav-btn" id="nav-sketch" onclick="switchTab('sketch')"><span class="nav-step-num">2</span><span class="nav-step-txt">現場手繪圖</span></button>
+      <button type="button" class="nav-btn" id="nav-recon" onclick="switchTab('recon')"><span class="nav-step-num">3</span><span class="nav-step-txt">360° RECON</span></button>
+      <button type="button" class="nav-btn" id="nav-medic" onclick="switchTab('medic')"><span class="nav-step-num">4</span><span class="nav-step-txt">MEDIC 動態評估</span></button>
+      <button type="button" class="nav-btn mayday-nav" id="nav-mayday" onclick="switchTab('mayday')"><span class="nav-step-num">5</span><span class="nav-step-txt" id="nav-mayday-text">Mayday / RIT</span></button>
+      <button type="button" class="nav-btn" id="nav-print" onclick="switchTab('print')"><span class="nav-step-num">6</span><span class="nav-step-txt">完整表單檢視</span></button>
+      <button type="button" class="nav-btn" id="nav-settings" onclick="switchTab('settings')"><span class="nav-step-num">7</span><span class="nav-step-txt">同步 / 封存 / 分享</span></button>
     </nav>
 
     <div id="global-toast" class="inline-msg no-print" role="status"></div>
@@ -1378,7 +1447,7 @@
           </div>
           <div class="chip-group">
             <span class="status-pill" id="sketch-mode-pill">🗺 移動/縮放/旋轉底圖中</span>
-            <button type="button" class="btn btn-sm" id="btn-sketch-fullscreen" onclick="toggleSketchFullscreen()">⛶ 全螢幕</button>
+            <button type="button" class="btn btn-fs-prominent" id="btn-sketch-fullscreen" onclick="toggleSketchFullscreen()">⛶ 放大全螢幕</button>
           </div>
         </div>
 
@@ -2549,28 +2618,54 @@
       }
     }
 
+    let localWriteDebounce = null;
+    let localWritePending = false;
+
+    function flushLocalStateNow() {
+      clearTimeout(localWriteDebounce);
+      localWriteDebounce = null;
+      localWritePending = false;
+      return writeLocalState(activeStorageKey, appState);
+    }
+
     async function persistState(options) {
       const opts = options || {};
-      const localOk = writeLocalState(activeStorageKey, appState);
-      let hostOk = true;
-      try {
-        if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
-          await window.notebookAppApi.setAppState(appState);
+      const runSave = async function () {
+        localWritePending = false;
+        const localOk = writeLocalState(activeStorageKey, appState);
+        let hostOk = true;
+        try {
+          if (window.notebookAppApi && typeof window.notebookAppApi.setAppState === 'function') {
+            await window.notebookAppApi.setAppState(appState);
+          }
+        } catch (err) {
+          hostOk = false;
         }
-      } catch (err) {
-        hostOk = false;
-      }
 
-      if (!localOk && !hostOk) {
-        updateSyncIndicator('error');
-      } else if (!navigator.onLine) {
-        if (appState.webhookUrl && !opts.skipPush) {
-          appState.pendingSync = true;
-          writeLocalState(activeStorageKey, appState);
+        if (!localOk && !hostOk) {
+          updateSyncIndicator('error');
+        } else if (!navigator.onLine) {
+          if (appState.webhookUrl && !opts.skipPush) {
+            appState.pendingSync = true;
+            writeLocalState(activeStorageKey, appState);
+          }
+          updateSyncIndicator('offline');
+        } else {
+          updateSyncIndicator('saved');
         }
-        updateSyncIndicator('offline');
+      };
+
+      if (opts.immediate) {
+        clearTimeout(localWriteDebounce);
+        localWriteDebounce = null;
+        await runSave();
       } else {
-        updateSyncIndicator('saved');
+        localWritePending = true;
+        clearTimeout(localWriteDebounce);
+        localWriteDebounce = setTimeout(function () {
+          localWriteDebounce = null;
+          runSave();
+        }, 140);
       }
 
       if (appState.webhookUrl && !opts.skipPush) {
@@ -4093,7 +4188,7 @@
       ensureMasterTicker();
       renderTimers();
       updateKpis();
-      persistState({ skipPush: true });
+      persistState({ skipPush: true, immediate: true });
     }
 
     function resetElapsedTimer() {
@@ -4131,7 +4226,7 @@
       ensureMasterTicker();
       renderTimers();
       updateKpis();
-      persistState({ skipPush: true });
+      persistState({ skipPush: true, immediate: true });
     }
 
     function resetRitCountdown(btn) {
@@ -4805,32 +4900,96 @@
       return `https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/${z}/${y}/${x}`;
     }
 
+    const MONO_GAMMA_LUT = (function () {
+      const lut = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) {
+        lut[i] = Math.max(0, Math.min(255, Math.round(Math.pow(i / 255, 1.85) * 255)));
+      }
+      return lut;
+    })();
+
+    const SAT_CONTRAST_LUT = (function () {
+      const lut = new Uint8Array(256);
+      for (let i = 0; i < 256; i++) {
+        lut[i] = Math.max(0, Math.min(255, Math.round((i - 128) * 1.15 + 136)));
+      }
+      return lut;
+    })();
+
+    let sketchRenderRaf = 0;
+    let basemapSaveDebounce = null;
+    let lastNearbyHydrantCacheKey = '';
+
+    function requestSketchRender() {
+      if (sketchRenderRaf) return;
+      sketchRenderRaf = requestAnimationFrame(function () {
+        sketchRenderRaf = 0;
+        renderSketchCanvas();
+      });
+    }
+
+    function canvasToJpegDataUrlAsync(cv, quality) {
+      return new Promise(function (resolve) {
+        if (!cv) { resolve(''); return; }
+        if (typeof cv.toBlob === 'function') {
+          try {
+            cv.toBlob(function (blob) {
+              if (!blob) {
+                try { resolve(cv.toDataURL('image/jpeg', quality || 0.84)); } catch (e) { resolve(''); }
+                return;
+              }
+              const reader = new FileReader();
+              reader.onload = function () { resolve(reader.result || ''); };
+              reader.onerror = function () { resolve(''); };
+              reader.readAsDataURL(blob);
+            }, 'image/jpeg', quality || 0.84);
+            return;
+          } catch (e) {}
+        }
+        try { resolve(cv.toDataURL('image/jpeg', quality || 0.84)); } catch (e) { resolve(''); }
+      });
+    }
+
+    function scheduleBasemapMediaSave(offCanvas) {
+      clearTimeout(basemapSaveDebounce);
+      const caseIdSnap = appState.caseId;
+      basemapSaveDebounce = setTimeout(function () {
+        basemapSaveDebounce = null;
+        if (!offCanvas || appState.caseId !== caseIdSnap) return;
+        canvasToJpegDataUrlAsync(offCanvas, 0.84).then(function (url) {
+          if (url && appState.caseId === caseIdSnap) {
+            saveMediaImage(`basemap_${caseIdSnap}`, url);
+          }
+        });
+      }, 1200);
+    }
+
     function convertTileToMonochrome(img, basemap) {
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 256;
-      const g = c.getContext('2d');
+      const g = c.getContext('2d', { willReadFrequently: true });
       g.drawImage(img, 0, 0, 256, 256);
       try {
         const imgData = g.getImageData(0, 0, 256, 256);
         const d = imgData.data;
         if (basemap === 'sat') {
           for (let i = 0; i < d.length; i += 4) {
-            let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            lum = Math.min(255, Math.max(0, (lum - 128) * 1.15 + 136));
+            const lum = SAT_CONTRAST_LUT[(77 * d[i] + 150 * d[i + 1] + 29 * d[i + 2]) >> 8];
             d[i] = lum;
             d[i + 1] = lum;
             d[i + 2] = lum;
           }
         } else {
-          // 街道 / 線圖：保留馬路彩色壓深為中深灰、建築外框與人行道線條強化，不漂白淺灰
+          // 街道 / 線圖：256 格預計算查表高速灰階化，保留馬路與建築輪廓高對比
           for (let i = 0; i < d.length; i += 4) {
             const r = d[i], gr = d[i + 1], b = d[i + 2];
-            let lum = 0.299 * r + 0.587 * gr + 0.114 * b;
-            const sat = Math.max(r, gr, b) - Math.min(r, gr, b);
-            lum = lum - sat * 0.65;
-            lum = Math.pow(Math.max(0, Math.min(255, lum)) / 255, 1.85) * 255;
-            lum = Math.max(0, Math.min(255, lum));
+            const mx = r > gr ? (r > b ? r : b) : (gr > b ? gr : b);
+            const mn = r < gr ? (r < b ? r : b) : (gr < b ? gr : b);
+            let idx = ((77 * r + 150 * gr + 29 * b) >> 8) - (((mx - mn) * 166) >> 8);
+            if (idx < 0) idx = 0;
+            else if (idx > 255) idx = 255;
+            const lum = MONO_GAMMA_LUT[idx];
             d[i] = lum;
             d[i + 1] = lum;
             d[i + 2] = lum;
@@ -4854,7 +5013,7 @@
       img.onload = function () {
         entry.canvas = convertTileToMonochrome(img, basemap);
         entry.status = 'ready';
-        if (sketchCanvas) renderSketchCanvas();
+        if (sketchCanvas) requestSketchRender();
       };
       img.onerror = function () {
         const fb = fallbackIdx || 0;
@@ -6354,6 +6513,9 @@
     function updateNearbyHydrantsStrip() {
       const strip = document.getElementById('sketch-nearby-hydrants');
       if (!strip) return;
+      const cacheKey = `${appState.sketch.showHydrants !== false}|${tcHydrantsLoaded}|${tcHydrantsLoading}|${Math.round(appState.sketch.lat * 20000)}|${Math.round(appState.sketch.lon * 20000)}|${tcSelectedHydrantIdx}`;
+      if (cacheKey === lastNearbyHydrantCacheKey) return;
+      lastNearbyHydrantCacheKey = cacheKey;
       if (appState.sketch.showHydrants === false) {
         strip.style.display = 'none';
         return;
@@ -6431,16 +6593,28 @@
 
     function scheduleSketchSnapshotSave() {
       clearTimeout(sketchExportDebounce);
+      const caseIdSnap = appState.caseId;
       sketchExportDebounce = setTimeout(function () {
-        if (!sketchCanvas) return;
-        try {
-          const url = getCurrentSketchImageForExport();
-          if (url) {
-            currentSketchDataUrl = url;
-            saveMediaImage(`sketch_${appState.caseId}`, url);
-          }
-        } catch (e) {}
-      }, 350);
+        sketchExportDebounce = null;
+        if (!sketchCanvas || appState.caseId !== caseIdSnap) return;
+        const hasBld = Array.isArray(appState.sketch.buildings) && appState.sketch.buildings.length > 0;
+        if (!hasBld) {
+          canvasToJpegDataUrlAsync(sketchCanvas, 0.86).then(function (url) {
+            if (url && appState.caseId === caseIdSnap) {
+              currentSketchDataUrl = url;
+              saveMediaImage(`sketch_${caseIdSnap}`, url);
+            }
+          });
+        } else {
+          try {
+            const url = getCurrentSketchImageForExport();
+            if (url) {
+              currentSketchDataUrl = url;
+              saveMediaImage(`sketch_${caseIdSnap}`, url);
+            }
+          } catch (e) {}
+        }
+      }, 1400);
     }
 
     function captureFrozenBasemap() {
@@ -6458,9 +6632,7 @@
       drawBackgroundLayer(g, w, h, cam);
       frozenBaseImg = off;
       frozenBaseKey = getBasemapCacheKey(w, h);
-      try {
-        saveMediaImage(`basemap_${appState.caseId}`, off.toDataURL('image/png'));
-      } catch (e) {}
+      scheduleBasemapMediaSave(off);
     }
 
     function computeShapeMetric(sh, camOrW, maybeH) {
@@ -6795,21 +6967,22 @@
     }
 
     function setSketchBasemap(bm) {
+      if (appState.sketch.basemap === bm) return;
       appState.sketch.basemap = bm;
       invalidateFrozenBasemap();
+      updateSketchUiControls();
       if (appState.sketch.locked) {
-        renderSketchCanvas();
         captureFrozenBasemap();
       }
-      updateSketchUiControls();
-      renderSketchCanvas();
+      requestSketchRender();
+      scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
     }
 
     function adjustSketchZoom(delta) {
       appState.sketch.zoom = Math.min(20.5, Math.max(16, appState.sketch.zoom + delta));
       invalidateFrozenBasemap();
-      renderSketchCanvas();
+      requestSketchRender();
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
     }
@@ -6819,7 +6992,7 @@
       appState.sketch.rotation = (((cur + deltaDeg) % 360) + 360) % 360;
       invalidateFrozenBasemap();
       updateSketchUiControls();
-      renderSketchCanvas();
+      requestSketchRender();
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
     }
@@ -6828,7 +7001,7 @@
       appState.sketch.rotation = 0;
       invalidateFrozenBasemap();
       updateSketchUiControls();
-      renderSketchCanvas();
+      requestSketchRender();
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
       showToast(`已將地圖與指北針轉回正北 (0°)`, `ok`);
@@ -6848,14 +7021,14 @@
 
     function toggleSketchLock() {
       if (!appState.sketch.locked) {
-        captureFrozenBasemap();
         appState.sketch.locked = true;
+        updateSketchUiControls();
+        captureFrozenBasemap();
       } else {
         appState.sketch.locked = false;
+        updateSketchUiControls();
       }
-      updateSketchUiControls();
-      renderSketchCanvas();
-      scheduleSketchSnapshotSave();
+      requestSketchRender();
       persistState({ skipPush: true });
     }
 
@@ -7101,16 +7274,19 @@
       const btn = document.getElementById('btn-sketch-fullscreen');
       if (!panel) return;
       const isFs = panel.classList.toggle('sketch-panel-fs');
-      if (btn) btn.textContent = isFs ? '✕ 退出全螢幕' : '⛶ 全螢幕';
-      setTimeout(function () {
+      if (btn) {
+        btn.textContent = isFs ? '✕ 退出全螢幕' : '⛶ 放大全螢幕';
+        btn.classList.toggle('is-fs', isFs);
+      }
+      requestAnimationFrame(function () {
         resizeSketchCanvas();
         if (appState.sketch.locked) captureFrozenBasemap();
-        renderSketchCanvas();
+        requestSketchRender();
         if (sketchViewMode === '3d') {
           resizeBuilding3dCanvas();
           renderBuilding3dCanvas();
         }
-      }, 40);
+      });
     }
 
     function downloadSketchPng() {
@@ -9821,11 +9997,11 @@
       const crit = getMostCriticalVictim();
       const kpiMay = document.getElementById('kpi-mayday');
       const kpiScba = document.getElementById('kpi-scba-min');
-      const navMay = document.getElementById('nav-mayday');
-      if (navMay) {
-        navMay.textContent = ritRunning
-          ? `5. Mayday / RIT · ${ritSec < 0 ? '+' + formatMMSS(Math.abs(ritSec)) : formatMMSS(ritSec)}`
-          : `5. Mayday / RIT`;
+      const navMayTxt = document.getElementById('nav-mayday-text');
+      if (navMayTxt) {
+        navMayTxt.textContent = ritRunning
+          ? `Mayday / RIT · ${ritSec < 0 ? '+' + formatMMSS(Math.abs(ritSec)) : formatMMSS(ritSec)}`
+          : `Mayday / RIT`;
       }
       if (kpiMay) {
         const parts = [];
@@ -10674,7 +10850,7 @@
       hydrateAllInputs();
       updateBuilding3dUiControls();
       renderArchives();
-      persistState({ skipPush: true });
+      persistState({ skipPush: true, immediate: true });
 
       const cloudNote = prevWebhook
         ? (snapshot.cloudSheetPending ? '（目前離線，恢復連線將自動於雲端資料夾建立試算表）' : '（已同步於雲端資料夾獨立生成試算表）')
@@ -10787,7 +10963,7 @@
       updateSketchUiControls();
       updateBuilding3dUiControls();
       renderArchives();
-      persistState({ skipPush: true });
+      persistState({ skipPush: true, immediate: true });
       switchTab('briefing');
       if (typeof window.scrollTo === 'function') {
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -11019,7 +11195,7 @@
       }
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) {
-          writeLocalState(activeStorageKey, appState);
+          flushLocalStateNow();
         } else {
           resumeRunningTimers();
         }
@@ -11027,7 +11203,7 @@
       window.addEventListener('pageshow', resumeRunningTimers);
       window.addEventListener('focus', resumeRunningTimers);
       window.addEventListener('pagehide', function () {
-        writeLocalState(activeStorageKey, appState);
+        flushLocalStateNow();
       });
 
       const maydayInput = document.getElementById('mayday-log-input');
