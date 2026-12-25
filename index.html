@@ -198,12 +198,6 @@
       letter-spacing: var(--heading-tracking);
       line-height: 1.15;
     }
-    .cmd-subtitle {
-      margin: 0;
-      font-size: var(--label-size);
-      font-family: var(--font-label);
-      color: var(--on-surface-variant);
-    }
 
     .status-strip {
       display: flex;
@@ -1126,7 +1120,6 @@
     <header class="cmd-header no-print">
       <div class="cmd-title-group">
         <h1 class="cmd-title">火場事故安全官行動紀錄系統</h1>
-        <p class="cmd-subtitle">ISO Briefing · 360° RECON · MEDIC List · Mayday RIT 指揮整合平台</p>
       </div>
       <div class="status-strip">
         <div class="font-scale-group" role="group" aria-label="字體大小切換">
@@ -1183,11 +1176,9 @@
 
     <!-- TAB 1: BRIEFING -->
     <main id="panel-briefing" class="tab-panel active">
-      <div id="sync-config-banner" class="inline-msg warn">尚未設定 Google 試算表 Webhook 網址，目前資料安全儲存於本地裝置中；您可於「同步 / 封存 / 分享」綁定網址。</div>
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">指揮架構與基本資料 (Briefing List)</h2>
-          <button type="button" class="btn btn-sm" onclick="syncNow()">手動推送試算表</button>
         </div>
 
         <div class="field">
@@ -1201,7 +1192,7 @@
         <div class="form-grid">
           <div class="field">
             <label class="field-label" for="iso-name">事故安全官 (ISO) 姓名/職稱</label>
-            <input type="text" id="iso-name" placeholder="請點選上方快選或手動輸入" oninput="updateBriefing('isoName', this.value)">
+            <input type="text" id="iso-name" placeholder="姓名 / 職稱" oninput="updateBriefing('isoName', this.value)">
           </div>
           <div class="field">
             <label class="field-label" for="arrival-time">抵達現場時間</label>
@@ -1283,7 +1274,7 @@
         </div>
 
         <div class="field">
-          <span class="field-label">建築構造 (可複選)</span>
+          <span class="field-label">建築構造</span>
           <div class="chip-group" id="structure-chips">
             <button type="button" class="chip" onclick="toggleStructure('RC')">RC</button>
             <button type="button" class="chip" onclick="toggleStructure('鐵皮')">鐵皮</button>
@@ -1446,7 +1437,6 @@
             <button type="button" class="chip" id="btn-view-3d" style="min-height:38px; padding:6px 12px;" onclick="setSketchViewMode('3d')">🏢 3D 分層圖 (0)</button>
           </div>
           <div class="chip-group">
-            <span class="status-pill" id="sketch-mode-pill">🗺 移動/縮放/旋轉底圖中</span>
             <button type="button" class="btn btn-fs-prominent" id="btn-sketch-fullscreen" onclick="toggleSketchFullscreen()">⛶ 放大全螢幕</button>
           </div>
         </div>
@@ -1481,7 +1471,6 @@
             <button type="button" class="btn btn-sm" title="整張地圖逆時針轉15°" onclick="adjustSketchMapRotation(-15)">↺</button>
             <button type="button" class="btn btn-sm" id="sketch-rot-readout" title="點擊回正北 (0°)" onclick="resetSketchMapRotation()">🧭 正北</button>
             <button type="button" class="btn btn-sm" title="整張地圖順時針轉15°" onclick="adjustSketchMapRotation(15)">↻</button>
-            <button type="button" class="chip selected" id="btn-pencil-split" style="min-height:38px; padding:6px 10px;" onclick="toggleSketchPencilSplit()">✏️ 手筆分離</button>
             <button type="button" class="btn btn-positive btn-sm" id="btn-sketch-lock" onclick="toggleSketchLock()">✏️ 鎖定底圖開始手繪</button>
           </div>
 
@@ -1500,14 +1489,11 @@
             <span style="width:1px; height:26px; background:var(--outline-variant); margin:0 2px;"></span>
             <button type="button" class="color-dot active" data-sketch-color="#e53935" style="background:#e53935;" aria-label="紅色" onclick="setSketchColor('#e53935')"></button>
             <button type="button" class="color-dot" data-sketch-color="#f9a825" style="background:#f9a825;" aria-label="黃色" onclick="setSketchColor('#f9a825')"></button>
-            <button type="button" class="color-dot" data-sketch-color="#2e7d32" style="background:#2e7d32;" aria-label="綠色" onclick="setSketchColor('#2e7d32')"></button>
             <button type="button" class="color-dot" data-sketch-color="#1565c0" style="background:#1565c0;" aria-label="藍色" onclick="setSketchColor('#1565c0')"></button>
-            <button type="button" class="color-dot" data-sketch-color="#111111" style="background:#111111;" aria-label="黑色" onclick="setSketchColor('#111111')"></button>
 
             <span style="width:1px; height:26px; background:var(--outline-variant); margin:0 2px;"></span>
-            <button type="button" class="chip" data-sketch-width="3" style="min-height:36px; padding:4px 9px;" onclick="setSketchWidth(3)">細</button>
-            <button type="button" class="chip selected" data-sketch-width="5" style="min-height:36px; padding:4px 9px;" onclick="setSketchWidth(5)">中</button>
-            <button type="button" class="chip" data-sketch-width="9" style="min-height:36px; padding:4px 9px;" onclick="setSketchWidth(9)">粗</button>
+            <button type="button" class="chip" data-sketch-width="3" style="min-height:36px; padding:4px 10px;" onclick="setSketchWidth(3)">細</button>
+            <button type="button" class="chip selected" data-sketch-width="5" style="min-height:36px; padding:4px 10px;" onclick="setSketchWidth(5)">粗</button>
 
             <button type="button" class="btn btn-undo btn-sm" id="btn-sketch-undo" onclick="sketchUndo()">復原</button>
             <button type="button" class="btn btn-redo btn-sm" id="btn-sketch-redo" onclick="sketchRedo()">重做</button>
@@ -1650,7 +1636,7 @@
     <section id="panel-recon" class="tab-panel">
       <section class="panel">
         <div class="panel-head">
-          <h2 class="panel-title">360° RECON（不定時環視）</h2>
+          <h2 class="panel-title">360° RECON</h2>
           <div class="chip-group">
             <span class="status-pill" id="recon-round-badge">第 1 次環視</span>
             <button type="button" class="btn btn-sm" onclick="startNewReconRound()">+ 開啟下一次環視</button>
@@ -1688,7 +1674,7 @@
         </div>
 
         <div class="field">
-          <span class="field-label">火勢狀況 (可複選)</span>
+          <span class="field-label">火勢狀況</span>
           <div class="chip-group" id="recon-fire-chips">
             <button type="button" class="chip" onclick="toggleReconFire('無')">無</button>
             <button type="button" class="chip" onclick="toggleReconFire('火光')">火光</button>
@@ -1752,7 +1738,7 @@
         </div>
 
         <div class="field">
-          <span class="field-label">現場拍照存證（第 <span id="recon-photo-side-num">1</span> 面，自動烙印方位與時間）</span>
+          <span class="field-label">現場照片（第 <span id="recon-photo-side-num">1</span> 面）</span>
           <input type="file" id="recon-photo-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleReconPhotoInput(this)">
           <input type="file" id="recon-photo-gallery" accept="image/*" multiple style="display:none;" onchange="handleReconPhotoInput(this)">
           <div class="chip-group" style="align-items:center;">
@@ -1782,7 +1768,6 @@
       <section class="panel">
         <div class="panel-head">
           <h2 class="panel-title">MEDIC List 動態風險評估紀錄</h2>
-          <button type="button" class="btn btn-primary btn-sm" onclick="addMedicRecord()">+ 寫入評估時間軸</button>
         </div>
 
         <div class="form-grid">
@@ -1853,6 +1838,10 @@
           </div>
         </div>
 
+        <div class="chip-group">
+          <button type="button" class="btn btn-primary" id="btn-medic-save" onclick="addMedicRecord()">儲存</button>
+        </div>
+
         <div id="medic-msg" class="inline-msg warn"></div>
 
         <div class="field">
@@ -1874,7 +1863,6 @@
           <div class="timer-card state-ok" id="elapsed-timer-card">
             <span class="field-label">Mayday 救援正計時 (已歷經時間)</span>
             <div class="timer-digits" id="elapsed-digits">00:00</div>
-            <span class="field-label" id="elapsed-hint">0-5分安全 · 5-10分警戒 · >10分危急</span>
             <div class="chip-group">
               <button type="button" class="btn btn-primary btn-sm" onclick="toggleElapsedTimer()" id="btn-elapsed-toggle">開始計時</button>
               <button type="button" class="btn btn-sm" onclick="resetElapsedTimer()">歸零</button>
@@ -1884,7 +1872,7 @@
           <div class="timer-card" id="rit-countdown-card">
             <span class="field-label">RIT 救援目標倒數計時</span>
             <div class="timer-digits" id="rit-countdown-digits">10:00</div>
-            <span class="field-label" id="rit-status-hint">背景持續計時 · 手動關閉才停止</span>
+            <span class="field-label" id="rit-status-hint">待命</span>
             <div class="input-row">
               <input type="number" id="rit-target-min" min="1" max="60" value="10" oninput="setRitTargetMinutes(this.value)">
               <button type="button" class="btn btn-primary btn-sm" onclick="toggleRitCountdown()" id="btn-rit-toggle">啟動倒數</button>
@@ -1895,7 +1883,7 @@
           <div class="timer-card" id="scba-timer-card">
             <span class="field-label" id="scba-card-title">受困同仁 SCBA 最危急殘壓監控</span>
             <div class="timer-digits" id="scba-countdown-digits">--:--</div>
-            <span class="field-label" id="scba-alarm-note">請於下方受困同仁清單設定殘壓與啟動倒數</span>
+            <span class="field-label" id="scba-alarm-note">尚未設定殘壓</span>
             <div class="chip-group">
               <button type="button" class="btn btn-danger btn-sm" onclick="togglePrimaryScbaCountdown()" id="btn-scba-toggle">啟動全部氣量倒數</button>
             </div>
@@ -1929,7 +1917,7 @@
         </div>
 
         <div class="field">
-          <span class="field-label">RIT 支援分隊快選 (可複選)</span>
+          <span class="field-label">RIT 支援分隊</span>
           <div class="chip-group" id="rit-unit-chips">
             <button type="button" class="chip" onclick="toggleRitUnit('頭家厝分隊')">頭家厝分隊</button>
             <button type="button" class="chip" onclick="toggleRitUnit('中山分隊')">中山分隊</button>
@@ -2003,7 +1991,7 @@
     <section id="panel-print" class="tab-panel">
       <section class="panel no-print">
         <div class="panel-head">
-          <h2 class="panel-title">完整表單檢視與匯出（仿真 Word 檔三合一版型）</h2>
+          <h2 class="panel-title">完整表單檢視與匯出</h2>
           <div class="chip-group">
             <button type="button" class="btn btn-primary" onclick="printForm()">一鍵列印 / 存成 PDF</button>
             <button type="button" class="btn" onclick="exportCsvData()">匯出 CSV 紀錄表</button>
@@ -2025,37 +2013,20 @@
 
         <div class="form-grid">
           <div class="field span-2">
-            <label class="field-label" for="webhook-url">Google Apps Script Webhook 網址 (綁定雲端資料夾自動建檔)</label>
+            <label class="field-label" for="webhook-url">Google Apps Script 網址</label>
             <input type="text" id="webhook-url" placeholder="貼上您部署的 Google Apps Script Web App 網址" oninput="updateWebhookUrl(this.value)">
           </div>
         </div>
 
         <div class="chip-group">
-          <button type="button" class="btn btn-primary" onclick="createCloudSheetNow()">獨立生成雲端試算表 (存入資料夾)</button>
-          <button type="button" class="btn" onclick="syncNow()">推送即時同步暫存</button>
-          <button type="button" class="btn" onclick="exportStandaloneHtml()">匯出獨立離線 HTML 檔案</button>
+          <button type="button" class="btn btn-primary" onclick="createCloudSheetNow()">生成雲端試算表</button>
           <button type="button" class="btn" onclick="copyShareSummary()">複製案件簡報文字</button>
-        </div>
-
-        <div class="calc-well">
-          <span class="field-label">氣象 API 來源設定</span>
-          <div class="chip-group" id="weather-source-chips">
-            <button type="button" class="chip selected" id="ws-open-meteo" onclick="setWeatherSource('open-meteo')">Open-Meteo (免金鑰預設)</button>
-            <button type="button" class="chip" id="ws-cwa" onclick="setWeatherSource('cwa')">中央氣象署 CWA (官方測站)</button>
-          </div>
-          <div class="field">
-            <label class="field-label" for="cwa-api-key">CWA 氣象資料開放平臺授權碼 (選填 · 尚未申請可維持 Open-Meteo)</label>
-            <input type="text" id="cwa-api-key" placeholder="例：CWA-XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" oninput="updateCwaApiKey(this.value)">
-          </div>
         </div>
 
         <div id="settings-msg" class="inline-msg"></div>
 
         <div class="calc-well">
-          <span class="field-label">一鍵封存此案件（防呆兩段式確認）</span>
-          <p style="margin:0; font-size:0.88rem; color:var(--on-surface-variant);">
-            封存後會將本案件完整快照存入「已封存案件紀錄」，並清空目前表單數值以便立即展開下一個火場勤務。
-          </p>
+          <span class="field-label">封存此案件</span>
           <div class="chip-group">
             <button type="button" class="btn btn-danger" id="btn-archive-case" onclick="archiveCurrentCase(this)">一鍵封存此案件</button>
             <button type="button" class="btn btn-sm" id="btn-archive-cancel" style="display:none;" onclick="cancelArchiveArm()">取消</button>
@@ -2070,7 +2041,7 @@
     </section>
 
     <footer class="app-footer no-print">
-      資料架構依據：臺中市政府消防局火場事故安全官簡報表 (Briefing List)、評估紀錄表 (MEDIC List) 及 Mayday 事件紀錄表單 (Mayday List) 建置。
+      臺中市政府消防局特搜大隊專用
     </footer>
   </div>
 
@@ -2106,7 +2077,6 @@
 
   <api-shim></api-shim>
 
-  <script type="application/json" id="iso-embedded-state"></script>
   <script>
     /* =========================================================================
        火場事故安全官行動紀錄系統 (ISO Command) — v3.0 核心引擎
@@ -2194,7 +2164,6 @@
         rotation: 0,
         basemap: 'emap',
         showHydrants: true,
-        pencilSplit: true,
         locked: false,
         hasDrawn: false,
         strokes: [],
@@ -2212,8 +2181,6 @@
         webhookUrl: '',
         lastSyncTime: '',
         pendingSync: false,
-        weatherSource: 'open-meteo',
-        cwaApiKey: '',
         briefing: {
           isoName: '',
           arrivalTime: '',
@@ -2296,8 +2263,6 @@
       out.webhookUrl = typeof saved.webhookUrl === 'string' ? saved.webhookUrl : '';
       out.lastSyncTime = typeof saved.lastSyncTime === 'string' ? saved.lastSyncTime : '';
       out.pendingSync = Boolean(saved.pendingSync);
-      out.weatherSource = saved.weatherSource === 'cwa' ? 'cwa' : 'open-meteo';
-      out.cwaApiKey = typeof saved.cwaApiKey === 'string' ? saved.cwaApiKey : '';
 
       if (saved.briefing && typeof saved.briefing === 'object') {
         Object.keys(out.briefing).forEach(function (k) {
@@ -2457,7 +2422,6 @@
           rotation: typeof sk.rotation === 'number' ? (((sk.rotation % 360) + 360) % 360) : 0,
           basemap: (sk.basemap === 'osm' || sk.basemap === 'sat' || sk.basemap === 'blank') ? sk.basemap : 'emap',
           showHydrants: sk.showHydrants !== false,
-          pencilSplit: sk.pencilSplit !== false,
           locked: Boolean(sk.locked),
           hasDrawn: Boolean(sk.hasDrawn || (sk.strokes && sk.strokes.length) || (sk.shapes && sk.shapes.length) || (sk.icons && sk.icons.length) || blds.length),
           strokes: Array.isArray(sk.strokes) ? JSON.parse(JSON.stringify(sk.strokes)) : [],
@@ -2759,10 +2723,6 @@
     function updateSyncIndicator(mode) {
       const dot = document.getElementById('sync-dot');
       const lbl = document.getElementById('sync-label');
-      const banner = document.getElementById('sync-config-banner');
-      if (banner) {
-        banner.classList.toggle('show', !appState.webhookUrl);
-      }
       if (!dot || !lbl) return;
       dot.className = 'status-dot';
       if (!navigator.onLine || mode === 'offline') {
@@ -2970,20 +2930,8 @@
     }
 
     /* =========================================================================
-       氣象查詢引擎：支援 CWA 中央氣象署測站 + Open-Meteo (免金鑰預設)
+       氣象查詢引擎：Open-Meteo 免金鑰即時氣象
        ========================================================================= */
-    function setWeatherSource(src) {
-      appState.weatherSource = src === 'cwa' ? 'cwa' : 'open-meteo';
-      refreshChipStates();
-      persistState({ skipPush: true });
-      showSettingsMsg(`氣象來源已切換為：${appState.weatherSource === 'cwa' ? '中央氣象署 CWA (官方測站)' : 'Open-Meteo (免金鑰預設)'}`, `ok`);
-    }
-
-    function updateCwaApiKey(val) {
-      appState.cwaApiKey = val.trim();
-      persistState({ skipPush: true });
-    }
-
     function mapWmoWeather(code) {
       if (code === 0) return '晴朗';
       if (code === 1) return '晴時多雲';
@@ -3031,16 +2979,6 @@
       if (ms >= 8.0) return '強';
       if (ms >= 3.4) return '中';
       return '弱';
-    }
-
-    function haversineKm(lat1, lon1, lat2, lon2) {
-      const R = 6371;
-      const dLat = (lat2 - lat1) * Math.PI / 180;
-      const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-        Math.sin(dLon / 2) * Math.sin(dLon / 2);
-      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     async function resolveAddressCoords(addr) {
@@ -3100,55 +3038,6 @@
         }
       }
       return null;
-    }
-
-    async function queryCwaWeather(lat, lon, apiKey) {
-      const ctrl = new AbortController();
-      const t = setTimeout(function () { ctrl.abort(); }, 8000);
-      try {
-        const url = `https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0001-001?Authorization=${encodeURIComponent(apiKey)}&format=JSON`;
-        const resp = await fetch(url, { signal: ctrl.signal });
-        if (!resp.ok) throw new Error('CWA HTTP ' + resp.status);
-        const json = await resp.json();
-        const stations = (json && json.records && json.records.Station) || [];
-        let best = null;
-        let bestDist = Infinity;
-
-        stations.forEach(function (st) {
-          const coords = st.GeoInfo && st.GeoInfo.Coordinates;
-          const cObj = Array.isArray(coords) ? (coords.find(function (c) { return c.CoordinateName === 'WGS84'; }) || coords[0]) : null;
-          if (!cObj) return;
-          const sLat = parseFloat(cObj.StationLatitude);
-          const sLon = parseFloat(cObj.StationLongitude);
-          if (Number.isNaN(sLat) || Number.isNaN(sLon)) return;
-          const we = st.WeatherElement || {};
-          const temp = parseFloat(we.AirTemperature);
-          const ws = parseFloat(we.WindSpeed);
-          if (temp <= -50 || ws <= -50) return; // 略過無效缺值測站 (-99)
-          const d = haversineKm(lat, lon, sLat, sLon);
-          if (d < bestDist) {
-            bestDist = d;
-            best = st;
-          }
-        });
-
-        if (!best) throw new Error('NO_VALID_STATION');
-        const we = best.WeatherElement || {};
-        const windMs = Math.max(0, parseFloat(we.WindSpeed) || 0);
-        const windDeg = parseFloat(we.WindDirection);
-        const validDeg = (!Number.isNaN(windDeg) && windDeg >= 0) ? windDeg : null;
-        const dirText = validDeg !== null ? degToCompass(validDeg) : '不定風';
-        return {
-          stationName: best.StationName || 'CWA測站',
-          cond: (we.Weather && we.Weather !== '-99') ? we.Weather : '晴時多雲',
-          temp: `${Math.round((parseFloat(we.AirTemperature) || 0) * 10) / 10}℃`,
-          dir: `${dirText} (${windMs.toFixed(1)} m/s)`,
-          windDeg: validDeg,
-          force: speedToWindForce(windMs)
-        };
-      } finally {
-        clearTimeout(t);
-      }
     }
 
     async function queryOpenMeteoWeather(lat, lon) {
@@ -3213,20 +3102,7 @@
           if (sketchCanvas) renderSketchCanvas();
         }
 
-        let result = null;
-        let sourceTag = 'Open-Meteo';
-
-        if (appState.weatherSource === 'cwa' && appState.cwaApiKey.trim()) {
-          try {
-            result = await queryCwaWeather(loc.lat, loc.lon, appState.cwaApiKey.trim());
-            sourceTag = `CWA ${result.stationName}`;
-          } catch (cwaErr) {
-            result = await queryOpenMeteoWeather(loc.lat, loc.lon);
-            sourceTag = 'Open-Meteo (CWA備援)';
-          }
-        } else {
-          result = await queryOpenMeteoWeather(loc.lat, loc.lon);
-        }
+        const result = await queryOpenMeteoWeather(loc.lat, loc.lon);
 
         appState.briefing.weather = result.cond;
         appState.briefing.temp = result.temp;
@@ -3242,7 +3118,7 @@
         if (wd) wd.value = result.dir;
         refreshChipStates();
         persistState();
-        showToast(`[${sourceTag}] 已更新氣象：${result.cond} ${result.temp} ${result.dir}`, `ok`);
+        showToast(`已更新氣象：${result.cond} ${result.temp} ${result.dir}`, `ok`);
       } catch (err) {
         showToast(`即時氣象連線失敗，為確保安全未帶入推測值，請依現場實測手動輸入`, `warn`);
       } finally {
@@ -3764,7 +3640,7 @@
       if (photoCntEl) photoCntEl.textContent = `本面 ${sidePhotos.length} 張`;
       if (photoGrid) {
         if (sidePhotos.length === 0) {
-          photoGrid.innerHTML = `<div class="calc-well" style="grid-column:1/-1; color:var(--on-surface-variant); font-size:0.86rem;">尚無第 ${s} 面存證照片（點擊上方「現場拍照」或「從相簿選取」即可自動加上時間與方位浮水印）。</div>`;
+          photoGrid.innerHTML = `<div class="calc-well" style="grid-column:1/-1; color:var(--on-surface-variant); font-size:0.86rem;">尚無照片</div>`;
         } else {
           photoGrid.innerHTML = sidePhotos.map(function (p) {
             const src = reconPhotoCache[p.key] || '';
@@ -3862,8 +3738,8 @@
     function resetMedicDraft() {
       appState.medicDraft = { time: '', m: [], mText: '', e: [], eText: '', d: [], dText: '', i: [], iText: '', c: [], cText: '' };
       editingMedicIndex = -1;
-      const addBtn = document.querySelector('#panel-medic button[onclick="addMedicRecord()"]');
-      if (addBtn) addBtn.textContent = '+ 寫入評估時間軸';
+      const addBtn = document.getElementById('btn-medic-save');
+      if (addBtn) addBtn.textContent = '儲存';
     }
 
     function addMedicRecord() {
@@ -3927,10 +3803,10 @@
         appState.medicDraft[cat] = matchedChips;
         appState.medicDraft[`${cat}Text`] = customTokens.join('、');
       });
-      const addBtn = document.querySelector('#panel-medic button[onclick="addMedicRecord()"]');
-      if (addBtn) addBtn.textContent = '✓ 儲存此筆修改';
+      const addBtn = document.getElementById('btn-medic-save');
+      if (addBtn) addBtn.textContent = '更新';
       renderMedicUI();
-      showToast(`已載入 ${r.time} 紀錄至編輯區，修改後請點擊「✓ 儲存此筆修改」`, `ok`);
+      showToast(`已載入 ${r.time} 紀錄至編輯區`, `ok`);
     }
 
     function deleteMedicRecord(idx, btn) {
@@ -4552,10 +4428,10 @@
       if (ritHint) {
         if (appState.timers.rit.running) {
           ritHint.textContent = ritSec <= 0
-            ? `🚨 已超時仍持續計時（手動按停止才中止）`
-            : `● 背景持續計時中（手動按停止才中止）`;
+            ? `已超時（手動停止）`
+            : `背景計時中（手動停止）`;
         } else {
-          ritHint.textContent = `背景持續計時 · 手動關閉才停止`;
+          ritHint.textContent = `待命`;
         }
       }
       if (ritCard) {
@@ -4592,7 +4468,7 @@
       } else {
         if (scbaTitle) scbaTitle.textContent = `受困同仁 SCBA 最危急殘壓監控`;
         if (scbaDigits) scbaDigits.textContent = `--:--`;
-        if (noteEl) noteEl.textContent = `請於下方受困同仁清單設定殘壓與啟動倒數`;
+        if (noteEl) noteEl.textContent = `尚未設定殘壓`;
         if (scbaCard) scbaCard.classList.remove('state-warn', 'state-crit');
       }
 
@@ -4709,9 +4585,6 @@
     let frozenBaseImg = null;
     let frozenBaseKey = '';
     let activePointers = new Map();
-    let sketchActivePenId = null;
-    let sketchLastPenLiftAt = 0;
-    const sketchNavPointerIds = new Set();
     let sketchDragMode = '';
     let sketchDragStart = null;
     let sketchCurrentStroke = null;
@@ -6317,8 +6190,6 @@
 
       const visible = queryVisibleHydrants(cam);
       const r = cam.zoom >= 19 ? 10.5 : (cam.zoom >= 17.5 ? 8.8 : 7);
-      const showLabels = cam.zoom >= 18.0;
-      const placedLabels = [];
 
       for (let i = 0; i < visible.length; i++) {
         const item = visible[i];
@@ -6375,32 +6246,6 @@
             ctx.fillText('下', sx, sy + 0.5);
           }
         }
-
-        if (showLabels || isSel) {
-          const lbl = '#' + hd.id;
-          const lx = sx;
-          const ly = sy + r + 10;
-          let clash = false;
-          if (!isSel) {
-            for (let j = 0; j < placedLabels.length; j++) {
-              if (Math.abs(placedLabels[j].x - lx) < 42 && Math.abs(placedLabels[j].y - ly) < 13) {
-                clash = true;
-                break;
-              }
-            }
-          }
-          if (!clash) {
-            placedLabels.push({ x: lx, y: ly });
-            ctx.font = 'bold 11px "Geist Mono", "Noto Sans TC", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = 'rgba(255,255,255,0.95)';
-            ctx.strokeText(lbl, lx, ly);
-            ctx.fillStyle = hd.t === 1 ? '#b71c1c' : '#0d47a1';
-            ctx.fillText(lbl, lx, ly);
-          }
-        }
       }
       ctx.restore();
     }
@@ -6430,9 +6275,9 @@
         return;
       }
       const distM = Math.round(haversineMeters(appState.sketch.lat, appState.sketch.lon, hd.lat, hd.lon));
-      const kindLbl = hd.t === 1 ? '🔴 地上式消防栓' : '🟦 地下式消防栓';
+      const kindLbl = (hd.t === 1 ? '🔴 地上式' : '🟦 地下式') + (hd.cal ? ' ' + hd.cal : '');
       if (txt) {
-        txt.textContent = `${kindLbl} #${hd.id} · 距圖心約 ${distM}m · ${hd.unit}${hd.loc ? '｜' + hd.loc : ''}`;
+        txt.textContent = `${kindLbl} · 約 ${distM}m${hd.loc ? ' · ' + hd.loc : ''}`;
       }
       bar.classList.add('open');
     }
@@ -6481,7 +6326,7 @@
       appState.sketch.icons.push({
         id: generateId('ICN'),
         type: '消防栓',
-        label: `${hd.t === 1 ? '上' : '下'}#${hd.id}`,
+        label: '',
         u: hd.u,
         v: hd.v,
         refZoom: appState.sketch.zoom,
@@ -6494,7 +6339,7 @@
       renderSketchCanvas();
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
-      showToast(`已將「${hd.t === 1 ? '地上式' : '地下式'} #${hd.id}」釘選為現場圖示`, `ok`);
+      showToast(`已釘選${hd.t === 1 ? '地上式' : '地下式'}消防栓`, `ok`);
     }
 
     function toggleTaichungHydrants() {
@@ -6534,13 +6379,13 @@
         strip.innerHTML = `<span class="b3d-sum-chip">🚰 臺中市消防栓圖層已載入（${tcHydrantList.length.toLocaleString()} 支）· 目前圖心半徑 500m 內無列管點位</span>`;
         return;
       }
-      const legend = `<span class="b3d-sum-chip" style="font-weight:600;">🚰 附近消防栓（🔴地上 🟦地下）：</span>`;
+      const legend = `<span class="b3d-sum-chip" style="font-weight:600;">🚰 附近消防栓：</span>`;
       const chips = near.map(function (n) {
         const hd = n.h;
-        const badge = hd.t === 1 ? '🔴上' : '🟦下';
-        const shortLoc = hd.loc.length > 18 ? hd.loc.slice(0, 18) + '…' : hd.loc;
+        const badge = (hd.t === 1 ? '🔴地上' : '🟦地下') + (hd.cal ? ' ' + escapeHtml(hd.cal) : '');
+        const shortLoc = hd.loc.length > 22 ? hd.loc.slice(0, 22) + '…' : hd.loc;
         const isSel = hd.idx === tcSelectedHydrantIdx;
-        return `<button type="button" class="b3d-sum-chip" style="cursor:pointer;${isSel ? 'border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container);font-weight:600;' : ''}" onclick="focusTaichungHydrant(${hd.idx})">${badge}#${escapeHtml(hd.id)} · ${n.dist}m${shortLoc ? ' · ' + escapeHtml(shortLoc) : ''}</button>`;
+        return `<button type="button" class="b3d-sum-chip" style="cursor:pointer;${isSel ? 'border-color:var(--primary);background:var(--primary-container);color:var(--on-primary-container);font-weight:600;' : ''}" onclick="focusTaichungHydrant(${hd.idx})">${badge} · ${n.dist}m${shortLoc ? ' · ' + escapeHtml(shortLoc) : ''}</button>`;
       }).join('');
       strip.innerHTML = legend + chips;
     }
@@ -6685,7 +6530,6 @@
 
     function updateSketchUiControls() {
       const sk = appState.sketch;
-      const pill = document.getElementById('sketch-mode-pill');
       const lockBtn = document.getElementById('btn-sketch-lock');
       const rotBtn = document.getElementById('sketch-rot-readout');
       const rotDeg = Math.round((((sk.rotation || 0) % 360) + 360) % 360) % 360;
@@ -6701,19 +6545,6 @@
       }
       if (wrap2d) wrap2d.style.display = sketchViewMode === '2d' ? '' : 'none';
       if (wrap3d) wrap3d.style.display = sketchViewMode === '3d' ? '' : 'none';
-      const splitBtn = document.getElementById('btn-pencil-split');
-      const splitOn = sk.pencilSplit !== false;
-      if (splitBtn) splitBtn.classList.toggle('selected', splitOn);
-      if (pill) {
-        pill.style.display = sketchViewMode === '2d' ? '' : 'none';
-        if (sk.locked) {
-          pill.textContent = '✏️ 手繪鎖定中（防掌誤觸）';
-        } else if (splitOn) {
-          pill.textContent = '✏️ 筆畫圖 · 指移圖（防掌誤觸）';
-        } else {
-          pill.textContent = '🗺 移動/縮放/旋轉底圖中';
-        }
-      }
       if (lockBtn) {
         lockBtn.textContent = sk.locked ? '🔓 解鎖移動底圖' : '✏️ 鎖定底圖開始手繪';
         lockBtn.className = sk.locked ? 'btn btn-primary btn-sm' : 'btn btn-positive btn-sm';
@@ -7005,18 +6836,6 @@
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
       showToast(`已將地圖與指北針轉回正北 (0°)`, `ok`);
-    }
-
-    function toggleSketchPencilSplit() {
-      appState.sketch.pencilSplit = appState.sketch.pencilSplit === false;
-      updateSketchUiControls();
-      persistState({ skipPush: true });
-      showToast(
-        appState.sketch.pencilSplit
-          ? '已開啟手筆分離：Apple Pencil 筆尖直接畫圖、手指移動底圖（防掌誤觸）'
-          : '已關閉手筆分離：請使用「鎖定底圖」切換手繪與移動',
-        'ok'
-      );
     }
 
     function toggleSketchLock() {
@@ -7468,14 +7287,6 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        const isPen = e.pointerType === 'pen';
-        const isTouch = e.pointerType === 'touch';
-        const splitOn = appState.sketch.pencilSplit !== false;
-        if (isTouch && splitOn) {
-          if (sketchActivePenId !== null || (Date.now() - sketchLastPenLiftAt) < 250 || (e.width || 0) > 42 || (e.height || 0) > 42) {
-            return;
-          }
-        }
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
@@ -7483,33 +7294,20 @@
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const wp = screenToWorld(x, y, cam);
-        if (isPen) {
-          sketchActivePenId = e.pointerId;
-          if (sketchDragMode === 'pan' || sketchDragMode === 'pinch') {
-            sketchDragMode = '';
-            sketchPinchAnchorWorld = null;
-          }
-        }
         activePointers.set(e.pointerId, { x: x, y: y });
 
-        const shouldNav = !appState.sketch.locked && !(isPen && splitOn);
-        if (shouldNav) {
-          sketchNavPointerIds.add(e.pointerId);
-          const navPts = [];
-          sketchNavPointerIds.forEach(function (pid) {
-            const p = activePointers.get(pid);
-            if (p) navPts.push(p);
-          });
-          if (navPts.length === 2) {
-            const midX = (navPts[0].x + navPts[1].x) / 2;
-            const midY = (navPts[0].y + navPts[1].y) / 2;
-            sketchPinchStartDist = Math.hypot(navPts[1].x - navPts[0].x, navPts[1].y - navPts[0].y);
-            sketchPinchStartAngle = Math.atan2(navPts[1].y - navPts[0].y, navPts[1].x - navPts[0].x);
+        if (!appState.sketch.locked) {
+          const pts = Array.from(activePointers.values());
+          if (pts.length === 2) {
+            const midX = (pts[0].x + pts[1].x) / 2;
+            const midY = (pts[0].y + pts[1].y) / 2;
+            sketchPinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            sketchPinchStartAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
             sketchPinchStartZoom = appState.sketch.zoom;
             sketchPinchStartRot = typeof appState.sketch.rotation === 'number' ? appState.sketch.rotation : 0;
             sketchPinchAnchorWorld = screenToWorld(midX, midY, cam);
             sketchDragMode = 'pinch';
-          } else if (navPts.length === 1) {
+          } else if (pts.length === 1) {
             sketchDragMode = 'pan';
             sketchDragStart = { x: x, y: y, moved: false };
             sketchPanStartLatLon = { lat: appState.sketch.lat, lon: appState.sketch.lon };
@@ -7723,7 +7521,6 @@
 
       canvas.addEventListener('pointermove', function (e) {
         if (!activePointers.has(e.pointerId)) return;
-        if (e.pointerType === 'touch' && sketchActivePenId !== null && appState.sketch.pencilSplit !== false) return;
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
         const cam = ctxInfo.cam;
@@ -7732,15 +7529,11 @@
         const wp = screenToWorld(x, y, cam);
         activePointers.set(e.pointerId, { x: x, y: y });
 
-        if (sketchNavPointerIds.has(e.pointerId)) {
-          const navPts = [];
-          sketchNavPointerIds.forEach(function (pid) {
-            const p = activePointers.get(pid);
-            if (p) navPts.push(p);
-          });
-          if (sketchDragMode === 'pinch' && navPts.length === 2 && sketchPinchAnchorWorld) {
-            const dist = Math.hypot(navPts[1].x - navPts[0].x, navPts[1].y - navPts[0].y);
-            const angle = Math.atan2(navPts[1].y - navPts[0].y, navPts[1].x - navPts[0].x);
+        if (!appState.sketch.locked) {
+          const pts = Array.from(activePointers.values());
+          if (sketchDragMode === 'pinch' && pts.length === 2 && sketchPinchAnchorWorld) {
+            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+            const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
             if (sketchPinchStartDist > 10) {
               const zDelta = Math.log2(dist / sketchPinchStartDist);
               const newZoom = Math.min(20.5, Math.max(16, sketchPinchStartZoom + zDelta));
@@ -7749,8 +7542,8 @@
               while (dAngleDeg < -180) dAngleDeg += 360;
               const newRot = (((sketchPinchStartRot + dAngleDeg) % 360) + 360) % 360;
 
-              const midX = (navPts[0].x + navPts[1].x) / 2;
-              const midY = (navPts[0].y + navPts[1].y) / 2;
+              const midX = (pts[0].x + pts[1].x) / 2;
+              const midY = (pts[0].y + pts[1].y) / 2;
               const dx = midX - rect.width / 2;
               const dy = midY - rect.height / 2;
               const newScale = 256 * Math.pow(2, newZoom);
@@ -7880,17 +7673,11 @@
 
       function endPointer(e) {
         const isCancel = e.type === 'pointercancel';
-        if (e.pointerId === sketchActivePenId) {
-          sketchActivePenId = null;
-          sketchLastPenLiftAt = Date.now();
-        }
-        const wasNav = sketchNavPointerIds.has(e.pointerId);
-        sketchNavPointerIds.delete(e.pointerId);
         activePointers.delete(e.pointerId);
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
         const cam = ctxInfo.cam;
-        if (wasNav) {
+        if (!appState.sketch.locked) {
           if (!isCancel && sketchDragMode === 'pan' && sketchDragStart && !sketchDragStart.moved) {
             const nx = rect.width - 42;
             const ny = 42;
@@ -7902,7 +7689,7 @@
               else closeSelectedHydrant();
             }
           }
-          if (sketchNavPointerIds.size === 0 && (sketchDragMode === 'pan' || sketchDragMode === 'pinch')) {
+          if (activePointers.size === 0 && (sketchDragMode === 'pan' || sketchDragMode === 'pinch')) {
             sketchDragMode = '';
             sketchPinchAnchorWorld = null;
             updateNearbyHydrantsStrip();
@@ -10059,10 +9846,6 @@
       document.querySelectorAll('#rehab-chips .chip').forEach(function (el) {
         el.classList.toggle('selected-sage', b.rehab.includes(el.textContent.trim()));
       });
-      const wsOm = document.getElementById('ws-open-meteo');
-      const wsCwa = document.getElementById('ws-cwa');
-      if (wsOm) wsOm.classList.toggle('selected', appState.weatherSource !== 'cwa');
-      if (wsCwa) wsCwa.classList.toggle('selected', appState.weatherSource === 'cwa');
     }
 
     /* =========================================================================
@@ -10510,53 +10293,6 @@
       else showToast(`CSV 匯出失敗`, `error`);
     }
 
-    function exportStandaloneHtml() {
-      const clone = document.documentElement.cloneNode(true);
-      const toast = clone.querySelector('#global-toast');
-      if (toast) {
-        toast.textContent = '';
-        toast.className = 'inline-msg no-print';
-      }
-      const modal = clone.querySelector('#time-wheel-modal');
-      if (modal) modal.classList.remove('open');
-      ['sketch-poly-actions', 'sketch-icon-actions', 'sketch-hydrant-actions'].forEach(function (id) {
-        const bar = clone.querySelector('#' + id);
-        if (bar) bar.classList.remove('open');
-      });
-      ['settings-msg', 'medic-msg', 'recon-guard-alert'].forEach(function (id) {
-        const el = clone.querySelector('#' + id);
-        if (el) {
-          el.textContent = '';
-          el.classList.remove('show');
-        }
-      });
-      const replica = clone.querySelector('#replica-paper');
-      if (replica) replica.innerHTML = '';
-
-      const snapshotState = JSON.parse(JSON.stringify(appState));
-      const safeJson = JSON.stringify(snapshotState).replace(/<\/script/gi, '<\\/script');
-      let stateScript = clone.querySelector('#iso-embedded-state');
-      if (!stateScript) {
-        stateScript = document.createElement('script');
-        stateScript.id = 'iso-embedded-state';
-        stateScript.type = 'application/json';
-        const body = clone.querySelector('body');
-        if (body) body.insertBefore(stateScript, body.querySelector('script'));
-      }
-      stateScript.textContent = safeJson;
-
-      const htmlContent = `<!DOCTYPE html>\n${clone.outerHTML}`;
-      const safeTitle = (appState.briefing.incidentName || '火場安全官行動紀錄APP').replace(/[\\/:*?"<>|]/g, '_').slice(0, 24);
-      const fname = `${safeTitle}_${nowHHMM().replace(':', '')}.html`;
-      const isNotebook = Boolean(window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === 'function');
-      const ok = downloadFile(htmlContent, isNotebook ? 'text/plain' : 'text/html', fname);
-      if (ok) {
-        showSettingsMsg(`已匯出含完整案件快照的獨立離線 HTML 檔案（${fname}），可直接離線轉傳同仁於任何瀏覽器開啟`, `ok`);
-      } else {
-        showSettingsMsg(`匯出離線 HTML 失敗`, `error`);
-      }
-    }
-
     function copyShareSummary() {
       const b = appState.briefing;
       const m = appState.mayday;
@@ -10634,10 +10370,6 @@
       appState.webhookUrl = val.trim();
       updateSyncIndicator('saved');
       persistState({ skipPush: true });
-    }
-
-    function syncNow() {
-      pushToWebhook(false);
     }
 
     async function createCloudSheetForPayload(casePayload, sketchPng, archiveRecord) {
@@ -10808,8 +10540,6 @@
 
       const prevArchives = appState.archives || [];
       const prevWebhook = appState.webhookUrl || '';
-      const prevWeatherSrc = appState.weatherSource || 'open-meteo';
-      const prevCwaKey = appState.cwaApiKey || '';
 
       if (prevWebhook) {
         await createCloudSheetForPayload(snapshot.data, sketchPng, snapshot);
@@ -10820,8 +10550,6 @@
       appState = createEmptyState();
       appState.archives = prevArchives.slice(0, 30);
       appState.webhookUrl = prevWebhook;
-      appState.weatherSource = prevWeatherSrc;
-      appState.cwaApiKey = prevCwaKey;
       resetMedicDraft();
 
       currentSketchDataUrl = '';
@@ -10893,8 +10621,6 @@
       const oldCaseId = appState.caseId;
       const prevArchives = appState.archives || [];
       const prevWebhook = appState.webhookUrl || '';
-      const prevWeatherSrc = appState.weatherSource || 'open-meteo';
-      const prevCwaKey = appState.cwaApiKey || '';
 
       if (oldCaseId) {
         saveMediaImage(`sketch_${oldCaseId}`, '');
@@ -10921,8 +10647,6 @@
       appState = createEmptyState();
       appState.archives = prevArchives;
       appState.webhookUrl = prevWebhook;
-      appState.weatherSource = prevWeatherSrc;
-      appState.cwaApiKey = prevCwaKey;
       resetMedicDraft();
 
       currentSketchDataUrl = '';
@@ -10990,13 +10714,9 @@
       }
       const keepArchives = appState.archives;
       const keepWebhook = appState.webhookUrl;
-      const keepWs = appState.weatherSource;
-      const keepCwa = appState.cwaApiKey;
       appState = deepMergeState(createEmptyState(), item.data);
       appState.archives = keepArchives;
       appState.webhookUrl = keepWebhook;
-      appState.weatherSource = keepWs;
-      appState.cwaApiKey = keepCwa;
 
       const restoredImg = await loadMediaImage(`archive_sketch_${item.id}`);
       currentSketchDataUrl = restoredImg || '';
@@ -11145,8 +10865,7 @@
         'rit-equip-breach': m.ritEquipOther,
         'rit-equip-note': m.ritEquipNote,
         'rit-target-min': m.ritTargetMin || '10',
-        'webhook-url': appState.webhookUrl,
-        'cwa-api-key': appState.cwaApiKey
+        'webhook-url': appState.webhookUrl
       };
       Object.keys(map).forEach(function (id) {
         const el = document.getElementById(id);
@@ -11166,16 +10885,6 @@
       updateSketchUiControls();
       updateBuilding3dUiControls();
       updateKpis();
-    }
-
-    function readEmbeddedSnapshot() {
-      const el = document.getElementById('iso-embedded-state');
-      if (!el || !el.textContent || !el.textContent.trim()) return null;
-      try {
-        return JSON.parse(el.textContent.trim());
-      } catch (e) {
-        return null;
-      }
     }
 
     function bindGlobalListeners() {
@@ -11254,23 +10963,17 @@
       setTimeout(function () { ensureTaichungHydrantsLoaded(); }, 600);
 
       let loaded = null;
-      const embedded = readEmbeddedSnapshot();
-      if (embedded && embedded.caseId) {
-        activeStorageKey = `${STORAGE_KEY_BASE}_snapshot_${embedded.caseId}`;
-        loaded = readLocalState(activeStorageKey) || embedded;
-      } else {
-        activeStorageKey = STORAGE_KEY_BASE;
-        if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
-          try {
-            const hostSaved = await window.notebookAppApi.getAppState();
-            if (hostSaved && hostSaved.briefing) loaded = hostSaved;
-          } catch (err) {
-            loaded = null;
-          }
+      activeStorageKey = STORAGE_KEY_BASE;
+      if (window.notebookAppApi && typeof window.notebookAppApi.getAppState === 'function') {
+        try {
+          const hostSaved = await window.notebookAppApi.getAppState();
+          if (hostSaved && hostSaved.briefing) loaded = hostSaved;
+        } catch (err) {
+          loaded = null;
         }
-        if (!loaded) {
-          loaded = readLocalState(activeStorageKey);
-        }
+      }
+      if (!loaded) {
+        loaded = readLocalState(activeStorageKey);
       }
 
       appState = deepMergeState(createEmptyState(), loaded);

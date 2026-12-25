@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iso-command-pwa-v3.16';
+const CACHE_NAME = 'iso-command-pwa-v3.17';
 const APP_SHELL = [
   './',
   './index.html',
