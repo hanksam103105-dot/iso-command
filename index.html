@@ -84,6 +84,65 @@
       --dur-short: 220ms;
     }
 
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --background: #0d1117;
+      --surface-container-low: #161b22;
+      --surface-container: #1b222c;
+      --surface-container-high: #242d3a;
+      --panel-gradient: #161b22;
+      --on-surface: #e6edf3;
+      --on-surface-variant: #9aa7b8;
+      --outline: #3b4656;
+      --outline-variant: #2a3340;
+      --primary: #4d88ff;
+      --on-primary: #ffffff;
+      --primary-container: #172747;
+      --on-primary-container: #9ec0ff;
+      --secondary: #94a3b8;
+      --tertiary: #3fb975;
+      --warning: #e5a93c;
+      --error: #f46666;
+      --on-error: #ffffff;
+      --focus: #4d88ff;
+      --sage-tint: #132c20;
+      --cyan-tint: #152544;
+      --amber-tint: #33260f;
+      --error-tint: #351618;
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+      --modal-backdrop: rgba(0, 0, 0, 0.72);
+    }
+    html[data-theme="dark"] .btn-undo {
+      background: #163324;
+      color: #7ce2a4;
+      border-color: #2f7d4f;
+    }
+    html[data-theme="dark"] .btn-undo:hover {
+      background: #1e4631;
+      color: #a4f0c0;
+      border-color: #46a36b;
+    }
+    html[data-theme="dark"] .btn-redo {
+      background: #362c12;
+      color: #ffd970;
+      border-color: #9e7a1e;
+    }
+    html[data-theme="dark"] .btn-redo:hover {
+      background: #4a3c19;
+      color: #ffe69e;
+      border-color: #c49829;
+    }
+    html[data-theme="dark"] .btn:hover {
+      border-color: #5a6a80;
+    }
+    html[data-theme="dark"] .chip:hover {
+      border-color: #5a6a80;
+    }
+    html[data-theme="dark"] .paper-sheet {
+      background: var(--print-bg);
+      color: var(--print-fg);
+    }
+
     *, *::before, *::after { box-sizing: border-box; }
     html { font-size: 17.5px; }
     html[data-font-scale="sm"] { font-size: 15.5px; }
@@ -298,7 +357,7 @@
     input[type="text"], input[type="number"], select, textarea {
       width: 100%;
       min-height: 44px;
-      background: #ffffff;
+      background: var(--surface-container);
       color: var(--on-surface);
       border: var(--hairline-strong);
       border-radius: var(--rounded);
@@ -327,7 +386,7 @@
       padding: 8px 14px;
       border-radius: var(--rounded);
       border: var(--hairline-strong);
-      background: #ffffff;
+      background: var(--surface-container);
       color: var(--on-surface);
       font-weight: 600;
       font-size: 0.95rem;
@@ -384,7 +443,7 @@
       padding: 8px 14px;
       border-radius: var(--rounded);
       border: var(--hairline-strong);
-      background: #ffffff;
+      background: var(--surface-container);
       color: var(--on-surface-variant);
       cursor: pointer;
       font-size: 0.88rem;
@@ -805,7 +864,7 @@
       cursor: pointer;
     }
     .font-scale-btn.active {
-      background: #ffffff;
+      background: var(--surface-container);
       color: var(--primary);
       border-color: var(--primary);
       box-shadow: 0 1px 2px rgba(26, 75, 224, 0.12);
@@ -875,6 +934,98 @@
       background: #ffffff;
     }
 
+    /* RECON Field Photo Evidence Grid & Lightbox */
+    .recon-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .recon-photo-card {
+      position: relative;
+      border: var(--hairline-strong);
+      border-radius: var(--rounded);
+      background: var(--surface-container);
+      overflow: hidden;
+      display: grid;
+    }
+    .recon-photo-thumb {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      cursor: pointer;
+      background: var(--surface-container-low);
+    }
+    .recon-photo-meta {
+      padding: 5px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--on-surface-variant);
+      font-family: var(--font-label);
+    }
+    .recon-photo-del {
+      min-height: 26px;
+      padding: 2px 7px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+      border: 1px solid var(--error);
+      background: var(--error-tint);
+      color: var(--error);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .recon-photo-del:hover {
+      background: var(--error);
+      color: var(--on-error);
+    }
+    .photo-lightbox-box {
+      width: min(860px, 96vw);
+      max-height: 92vh;
+      background: var(--surface-container);
+      border: var(--hairline-strong);
+      border-radius: var(--rounded-lg);
+      padding: var(--space-md);
+      display: grid;
+      gap: var(--space-sm);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .photo-lightbox-img {
+      width: 100%;
+      max-height: 74vh;
+      object-fit: contain;
+      border-radius: var(--rounded);
+      background: #0d1117;
+    }
+    .print-photo-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .print-photo-item {
+      border: 1px solid var(--print-border);
+      padding: 6px;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+    .print-photo-item img {
+      width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      display: block;
+      background: #f2f2f2;
+    }
+    .print-photo-caption {
+      font-size: 11px;
+      margin-top: 4px;
+      font-weight: 600;
+      color: #111111;
+    }
+
     @media (max-width: 640px) {
       .app-shell { padding: var(--space-sm); }
       .panel { padding: var(--space-md); }
@@ -915,6 +1066,7 @@
           <button type="button" class="font-scale-btn active" data-font-scale="md" onclick="setUiFontScale('md')">大</button>
           <button type="button" class="font-scale-btn" data-font-scale="lg" onclick="setUiFontScale('lg')">特大</button>
         </div>
+        <button type="button" class="btn btn-sm" id="btn-theme-toggle" onclick="toggleUiTheme()">🌙 夜間</button>
         <span class="status-pill" id="sync-status-pill">
           <span class="status-dot" id="sync-dot"></span>
           <span id="sync-label">本地安全暫存就緒</span>
@@ -1260,6 +1412,7 @@
             <button type="button" class="btn btn-sm" title="整張地圖逆時針轉15°" onclick="adjustSketchMapRotation(-15)">↺</button>
             <button type="button" class="btn btn-sm" id="sketch-rot-readout" title="點擊回正北 (0°)" onclick="resetSketchMapRotation()">🧭 正北</button>
             <button type="button" class="btn btn-sm" title="整張地圖順時針轉15°" onclick="adjustSketchMapRotation(15)">↻</button>
+            <button type="button" class="chip selected" id="btn-pencil-split" style="min-height:38px; padding:6px 10px;" onclick="toggleSketchPencilSplit()">✏️ 手筆分離</button>
             <button type="button" class="btn btn-positive btn-sm" id="btn-sketch-lock" onclick="toggleSketchLock()">✏️ 鎖定底圖開始手繪</button>
           </div>
 
@@ -1527,6 +1680,18 @@
         <div class="field">
           <label class="field-label" for="recon-risk-note">此面風險備註</label>
           <input type="text" id="recon-risk-note" placeholder="例：鐵捲門變形、外牆龜裂、有飛火延燒風險" oninput="updateReconField('riskNote', this.value)">
+        </div>
+
+        <div class="field">
+          <span class="field-label">現場拍照存證（第 <span id="recon-photo-side-num">1</span> 面，自動烙印方位與時間）</span>
+          <input type="file" id="recon-photo-camera" accept="image/*" capture="environment" style="display:none;" onchange="handleReconPhotoInput(this)">
+          <input type="file" id="recon-photo-gallery" accept="image/*" multiple style="display:none;" onchange="handleReconPhotoInput(this)">
+          <div class="chip-group" style="align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="triggerReconCamera()">📷 現場拍照</button>
+            <button type="button" class="btn btn-sm" onclick="triggerReconGallery()">🖼️ 從相簿選取</button>
+            <span class="status-pill" id="recon-photo-count">本面 0 張</span>
+          </div>
+          <div class="recon-photo-grid" id="recon-photo-grid"></div>
         </div>
 
         <div class="input-row" style="flex-wrap: wrap;">
@@ -1859,6 +2024,17 @@
     </div>
   </div>
 
+  <!-- Photo Lightbox Modal -->
+  <div class="modal-backdrop no-print" id="photo-lightbox-modal" role="dialog" aria-modal="true" aria-labelledby="photo-lightbox-caption">
+    <div class="photo-lightbox-box">
+      <div class="panel-head" style="margin-bottom:0;">
+        <span class="field-label" id="photo-lightbox-caption" style="color:var(--on-surface); font-size:0.92rem;">現場存證照片</span>
+        <button type="button" class="btn btn-sm" onclick="closePhotoLightbox()">關閉</button>
+      </div>
+      <img id="photo-lightbox-img" class="photo-lightbox-img" src="" alt="現場存證照片預覽">
+    </div>
+  </div>
+
   <api-shim></api-shim>
 
   <script type="application/json" id="iso-embedded-state"></script>
@@ -1912,7 +2088,7 @@
     }
 
     function createEmptySide() {
-      return { floor: '', fire: [], v1: '', v2: '', d: '', c: '', struct: [], entryTeam: '', riskNote: '', done: false };
+      return { floor: '', fire: [], v1: '', v2: '', d: '', c: '', struct: [], entryTeam: '', riskNote: '', done: false, photos: [] };
     }
 
     function createEmptyScbaTimer() {
@@ -1949,6 +2125,7 @@
         rotation: 0,
         basemap: 'emap',
         showHydrants: true,
+        pencilSplit: true,
         locked: false,
         hasDrawn: false,
         strokes: [],
@@ -2100,7 +2277,16 @@
               struct: Array.isArray(src.struct) ? src.struct.slice() : [],
               entryTeam: String(src.entryTeam || ''),
               riskNote: String(src.riskNote || ''),
-              done: Boolean(src.done)
+              done: Boolean(src.done),
+              photos: Array.isArray(src.photos) ? src.photos.map(function (p) {
+                return {
+                  id: String((p && p.id) || generateId('PH')),
+                  key: String((p && p.key) || ''),
+                  side: parseInt(p && p.side, 10) || i,
+                  round: parseInt(p && p.round, 10) || out.recon.round,
+                  time: String((p && p.time) || '')
+                };
+              }).filter(function (p) { return p.key; }) : []
             };
           }
         }
@@ -2111,7 +2297,16 @@
               const s = h && h.sides && h.sides[i];
               sidesCopy[i] = Object.assign(createEmptySide(), s || {}, {
                 fire: Array.isArray(s && s.fire) ? s.fire.slice() : [],
-                struct: Array.isArray(s && s.struct) ? s.struct.slice() : []
+                struct: Array.isArray(s && s.struct) ? s.struct.slice() : [],
+                photos: Array.isArray(s && s.photos) ? s.photos.map(function (p) {
+                  return {
+                    id: String((p && p.id) || generateId('PH')),
+                    key: String((p && p.key) || ''),
+                    side: parseInt(p && p.side, 10) || i,
+                    round: parseInt(p && p.round, 10) || (parseInt(h && h.round, 10) || 1),
+                    time: String((p && p.time) || '')
+                  };
+                }).filter(function (p) { return p.key; }) : []
               });
             }
             return {
@@ -2193,6 +2388,7 @@
           rotation: typeof sk.rotation === 'number' ? (((sk.rotation % 360) + 360) % 360) : 0,
           basemap: (sk.basemap === 'osm' || sk.basemap === 'sat' || sk.basemap === 'blank') ? sk.basemap : 'emap',
           showHydrants: sk.showHydrants !== false,
+          pencilSplit: sk.pencilSplit !== false,
           locked: Boolean(sk.locked),
           hasDrawn: Boolean(sk.hasDrawn || (sk.strokes && sk.strokes.length) || (sk.shapes && sk.shapes.length) || (sk.icons && sk.icons.length) || blds.length),
           strokes: Array.isArray(sk.strokes) ? JSON.parse(JSON.stringify(sk.strokes)) : [],
@@ -2236,6 +2432,7 @@
     /* IndexedDB 圖資與手繪圖快照儲存 */
     let mediaDbPromise = null;
     let currentSketchDataUrl = '';
+    let reconPhotoCache = {};
 
     function openMediaDb() {
       if (mediaDbPromise) return mediaDbPromise;
@@ -2519,6 +2716,34 @@
       let saved = 'md';
       try { saved = localStorage.getItem(UI_FONT_SCALE_KEY) || 'md'; } catch (e) {}
       setUiFontScale(saved);
+    }
+
+    const UI_THEME_KEY = 'iso_command_ui_theme_v1';
+
+    function setUiTheme(mode) {
+      const m = mode === 'dark' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', m);
+      try { localStorage.setItem(UI_THEME_KEY, m); } catch (e) {}
+      const btn = document.getElementById('btn-theme-toggle');
+      if (btn) {
+        btn.textContent = m === 'dark' ? '☀️ 日間' : '🌙 夜間';
+        btn.classList.toggle('btn-primary', m === 'dark');
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', m === 'dark' ? '#0d1117' : '#ffffff');
+    }
+
+    function toggleUiTheme() {
+      const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      setUiTheme(next);
+      showToast(next === 'dark' ? '已切換夜間低眩光模式（列印仍為白底黑字）' : '已切換日間明亮模式', 'ok');
+    }
+
+    function initUiTheme() {
+      let saved = 'light';
+      try { saved = localStorage.getItem(UI_THEME_KEY) || 'light'; } catch (e) {}
+      setUiTheme(saved);
     }
 
     function switchTab(tabName) {
@@ -3221,25 +3446,247 @@
       showToast(`已開啟第 ${appState.recon.round} 次 360° 環視${autoSavedNote}`, `ok`);
     }
 
+    const RECON_SIDE_LABELS = ['', '正面', '左側', '背面', '右側'];
+
+    async function hydrateReconPhotosForState(st) {
+      if (!st || !st.recon) return;
+      const keys = new Set();
+      for (let i = 1; i <= 4; i++) {
+        const sd = st.recon.sides && st.recon.sides[i];
+        if (sd && Array.isArray(sd.photos)) {
+          sd.photos.forEach(function (p) { if (p && p.key) keys.add(p.key); });
+        }
+      }
+      (st.recon.history || []).forEach(function (h) {
+        for (let i = 1; i <= 4; i++) {
+          const sd = h && h.sides && h.sides[i];
+          if (sd && Array.isArray(sd.photos)) {
+            sd.photos.forEach(function (p) { if (p && p.key) keys.add(p.key); });
+          }
+        }
+      });
+      let loadedAny = false;
+      for (const k of keys) {
+        if (!reconPhotoCache[k]) {
+          const dataUrl = await loadMediaImage(k);
+          if (dataUrl) {
+            reconPhotoCache[k] = dataUrl;
+            loadedAny = true;
+          }
+        }
+      }
+      if (loadedAny) {
+        renderReconUI();
+        const printPanel = document.getElementById('panel-print');
+        if (printPanel && printPanel.classList.contains('active')) {
+          renderReplicaForms();
+        }
+      }
+    }
+
+    function triggerReconCamera() {
+      const inp = document.getElementById('recon-photo-camera');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function triggerReconGallery() {
+      const inp = document.getElementById('recon-photo-gallery');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(reader.result); };
+        reader.onerror = function () { reject(new Error('read_failed')); };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImgElement(src) {
+      return new Promise(function (resolve, reject) {
+        const img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () { reject(new Error('img_failed')); };
+        img.src = src;
+      });
+    }
+
+    async function processReconPhotoFile(file, sideNum) {
+      const side = appState.recon.sides[sideNum];
+      if (!side) return false;
+      if (!Array.isArray(side.photos)) side.photos = [];
+      if (side.photos.length >= 6) {
+        showToast(`第 ${sideNum} 面最多可存 6 張現場照片`, `warn`);
+        return false;
+      }
+      const rawUrl = await readFileAsDataUrl(file);
+      const img = await loadImgElement(rawUrl);
+      const maxDim = 1280;
+      let w = img.naturalWidth || img.width || 800;
+      let h = img.naturalHeight || img.height || 600;
+      if (w > maxDim || h > maxDim) {
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.max(1, Math.round(w * ratio));
+        h = Math.max(1, Math.round(h * ratio));
+      }
+      const cv = document.createElement('canvas');
+      cv.width = w;
+      cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const timeStr = `${dateStr} ${nowHHMM()}`;
+      const inc = (appState.briefing.incidentName || '').trim();
+      const wmText = `第${sideNum}面 (${RECON_SIDE_LABELS[sideNum]}) ｜ ${timeStr} ｜ 第${appState.recon.round}次環視${inc ? ' ｜ ' + inc : ''}`;
+
+      const fontPx = Math.max(14, Math.round(w * 0.024));
+      ctx.font = `bold ${fontPx}px "Noto Sans TC", sans-serif`;
+      const padX = Math.round(fontPx * 0.7);
+      const padY = Math.round(fontPx * 0.5);
+      const barH = fontPx + padY * 2;
+      const maxBannerW = w - padX * 2;
+      const measuredW = ctx.measureText(wmText).width;
+      const boxW = Math.min(maxBannerW, measuredW + padX * 2);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.fillRect(padX, h - barH - padY, boxW, barH);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(wmText, padX * 2, h - barH / 2 - padY, Math.max(60, boxW - padX * 2));
+
+      const dataUrl = cv.toDataURL('image/jpeg', 0.78);
+      const pid = generateId('PH');
+      const key = `recon_photo_${appState.caseId}_${pid}`;
+      reconPhotoCache[key] = dataUrl;
+      await saveMediaImage(key, dataUrl);
+      side.photos.push({
+        id: pid,
+        key: key,
+        side: sideNum,
+        round: appState.recon.round,
+        time: timeStr
+      });
+      return true;
+    }
+
+    async function handleReconPhotoInput(inputEl) {
+      const files = inputEl && inputEl.files ? Array.from(inputEl.files) : [];
+      if (!files.length) return;
+      const sideNum = appState.recon.activeSide;
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        try {
+          const ok = await processReconPhotoFile(files[i], sideNum);
+          if (ok) added++;
+          else break;
+        } catch (err) {
+          showToast(`讀取照片失敗，請重試`, `warn`);
+        }
+      }
+      if (inputEl) inputEl.value = '';
+      if (added > 0) {
+        renderReconUI();
+        persistState({ skipPush: true });
+        showToast(`已儲存 ${added} 張第 ${sideNum} 面存證照片（含方位與時間浮水印）`, `ok`);
+      }
+    }
+
+    async function deleteReconPhoto(sideNum, photoId) {
+      const side = appState.recon.sides[sideNum];
+      if (!side || !Array.isArray(side.photos)) return;
+      const idx = side.photos.findIndex(function (p) { return p.id === photoId; });
+      if (idx < 0) return;
+      const removed = side.photos.splice(idx, 1)[0];
+      if (removed && removed.key) {
+        delete reconPhotoCache[removed.key];
+        await saveMediaImage(removed.key, '');
+      }
+      renderReconUI();
+      persistState({ skipPush: true });
+      showToast(`已刪除該張現場照片`, `ok`);
+    }
+
+    function openReconPhotoPreview(sideNum, photoId) {
+      const side = appState.recon.sides[sideNum];
+      const p = side && Array.isArray(side.photos) ? side.photos.find(function (x) { return x.id === photoId; }) : null;
+      if (!p) return;
+      const cap = `第 ${p.side} 面 (${RECON_SIDE_LABELS[p.side] || ''}) ｜ ${p.time || ''} ｜ 第 ${p.round || appState.recon.round} 次環視`;
+      openPhotoLightbox(p.key, cap);
+    }
+
+    function openPhotoLightbox(key, caption) {
+      const src = reconPhotoCache[key] || '';
+      if (!src) {
+        showToast(`照片尚未載入完成，請稍候再試`, `warn`);
+        return;
+      }
+      const modal = document.getElementById('photo-lightbox-modal');
+      const imgEl = document.getElementById('photo-lightbox-img');
+      const capEl = document.getElementById('photo-lightbox-caption');
+      if (imgEl) imgEl.src = src;
+      if (capEl) capEl.textContent = caption || '現場存證照片';
+      if (modal) modal.classList.add('open');
+    }
+
+    function closePhotoLightbox() {
+      const modal = document.getElementById('photo-lightbox-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
     function renderReconUI() {
       const s = appState.recon.activeSide;
       const side = appState.recon.sides[s];
       const roundBadge = document.getElementById('recon-round-badge');
       const curNum = document.getElementById('recon-current-side-num');
+      const photoSideNum = document.getElementById('recon-photo-side-num');
       if (roundBadge) roundBadge.textContent = `第 ${appState.recon.round} 次環視`;
       if (curNum) curNum.textContent = String(s);
+      if (photoSideNum) photoSideNum.textContent = String(s);
 
       for (let i = 1; i <= 4; i++) {
         const tab = document.getElementById(`side-tab-${i}`);
         const badge = document.getElementById(`side-badge-${i}`);
-        const isDone = appState.recon.sides[i].done;
+        const sd = appState.recon.sides[i];
+        const isDone = sd.done;
+        const pCnt = Array.isArray(sd.photos) ? sd.photos.length : 0;
         if (tab) {
           tab.classList.toggle('active', i === s);
           tab.classList.toggle('done', isDone);
         }
         if (badge) {
-          badge.textContent = isDone ? `已完成` : `待完成`;
+          badge.textContent = (isDone ? `已完成` : `待完成`) + (pCnt > 0 ? ` · 📷${pCnt}` : ``);
           badge.className = isDone ? `side-badge` : `side-badge pending`;
+        }
+      }
+
+      const photoCntEl = document.getElementById('recon-photo-count');
+      const photoGrid = document.getElementById('recon-photo-grid');
+      const sidePhotos = Array.isArray(side.photos) ? side.photos : [];
+      if (photoCntEl) photoCntEl.textContent = `本面 ${sidePhotos.length} 張`;
+      if (photoGrid) {
+        if (sidePhotos.length === 0) {
+          photoGrid.innerHTML = `<div class="calc-well" style="grid-column:1/-1; color:var(--on-surface-variant); font-size:0.86rem;">尚無第 ${s} 面存證照片（點擊上方「現場拍照」或「從相簿選取」即可自動加上時間與方位浮水印）。</div>`;
+        } else {
+          photoGrid.innerHTML = sidePhotos.map(function (p) {
+            const src = reconPhotoCache[p.key] || '';
+            const shortTime = (p.time || '').split(' ').pop() || p.time || '';
+            return `
+              <div class="recon-photo-card">
+                ${src
+                  ? `<img class="recon-photo-thumb" src="${src}" alt="第${s}面存證照片" onclick="openReconPhotoPreview(${s}, '${escapeHtml(p.id)}')">`
+                  : `<div class="recon-photo-thumb" style="display:grid; place-items:center; color:var(--on-surface-variant); font-size:0.8rem;">載入中…</div>`
+                }
+                <div class="recon-photo-meta">
+                  <span>${escapeHtml(shortTime)}</span>
+                  <button type="button" class="recon-photo-del" onclick="deleteReconPhoto(${s}, '${escapeHtml(p.id)}')">刪除</button>
+                </div>
+              </div>
+            `;
+          }).join('');
         }
       }
 
@@ -4167,6 +4614,9 @@
     let frozenBaseImg = null;
     let frozenBaseKey = '';
     let activePointers = new Map();
+    let sketchActivePenId = null;
+    let sketchLastPenLiftAt = 0;
+    const sketchNavPointerIds = new Set();
     let sketchDragMode = '';
     let sketchDragStart = null;
     let sketchCurrentStroke = null;
@@ -4771,7 +5221,8 @@
         if (lenPx > 28) {
           const mpp = getMetersPerPixel(appState.sketch.lat, cam.zoom);
           const lenM = Math.round(lenPx * mpp);
-          const lbl = `水線 ${lenM}m`;
+          const hoseCount = Math.max(1, Math.ceil(lenM / 20));
+          const lbl = `水線 ${lenM}m (約${hoseCount}條)`;
           const mx = (x1 + x2) / 2;
           const my = (y1 + y2) / 2;
           ctx.font = 'bold 12px "Noto Sans TC", sans-serif';
@@ -6042,7 +6493,12 @@
         const ping = Math.round(sqm * 0.3025 * 10) / 10;
         return { kind: 'area', sqm: sqm, ping: ping, text: `面積約 ${sqm} ㎡ (${ping} 坪)` };
       }
-      if (sh.type === 'hose' || sh.type === 'arrow') {
+      if (sh.type === 'hose') {
+        const lenM = Math.round(Math.hypot((sh.u2 - sh.u1) * cam.scale, (sh.v2 - sh.v1) * cam.scale) * mpp * 10) / 10;
+        const hoseCount = Math.max(1, Math.ceil(lenM / 20));
+        return { kind: 'len', lenM: lenM, hoseCount: hoseCount, text: `水線約 ${lenM}m（需 ${hoseCount} 條 20m 水帶）` };
+      }
+      if (sh.type === 'arrow') {
         const lenM = Math.round(Math.hypot((sh.u2 - sh.u1) * cam.scale, (sh.v2 - sh.v1) * cam.scale) * mpp * 10) / 10;
         return { kind: 'len', lenM: lenM, text: `長度約 ${lenM} 公尺` };
       }
@@ -6073,9 +6529,18 @@
       }
       if (wrap2d) wrap2d.style.display = sketchViewMode === '2d' ? '' : 'none';
       if (wrap3d) wrap3d.style.display = sketchViewMode === '3d' ? '' : 'none';
+      const splitBtn = document.getElementById('btn-pencil-split');
+      const splitOn = sk.pencilSplit !== false;
+      if (splitBtn) splitBtn.classList.toggle('selected', splitOn);
       if (pill) {
         pill.style.display = sketchViewMode === '2d' ? '' : 'none';
-        pill.textContent = sk.locked ? '✏️ 已鎖定底圖 · 手繪模式' : '🗺 移動/縮放/旋轉底圖中';
+        if (sk.locked) {
+          pill.textContent = '✏️ 手繪鎖定中（防掌誤觸）';
+        } else if (splitOn) {
+          pill.textContent = '✏️ 筆畫圖 · 指移圖（防掌誤觸）';
+        } else {
+          pill.textContent = '🗺 移動/縮放/旋轉底圖中';
+        }
       }
       if (lockBtn) {
         lockBtn.textContent = sk.locked ? '🔓 解鎖移動底圖' : '✏️ 鎖定底圖開始手繪';
@@ -6125,7 +6590,7 @@
             btnPolyDashed.classList.toggle('selected', Boolean(sketchActivePolygon.dashed));
           }
         } else if (showHose && polyStatus) {
-          polyStatus.textContent = `水線起點已標記，請點擊水線終點位置`;
+          polyStatus.textContent = `水線起點已標記，請點擊水線終點（自動計算距離與 20m 水帶條數）`;
           if (btnPolyFinish) btnPolyFinish.style.display = 'none';
           if (btnPolyUndo) btnPolyUndo.style.display = 'none';
           if (btnPolyDashed) btnPolyDashed.style.display = 'none';
@@ -6367,6 +6832,18 @@
       scheduleSketchSnapshotSave();
       persistState({ skipPush: true });
       showToast(`已將地圖與指北針轉回正北 (0°)`, `ok`);
+    }
+
+    function toggleSketchPencilSplit() {
+      appState.sketch.pencilSplit = appState.sketch.pencilSplit === false;
+      updateSketchUiControls();
+      persistState({ skipPush: true });
+      showToast(
+        appState.sketch.pencilSplit
+          ? '已開啟手筆分離：Apple Pencil 筆尖直接畫圖、手指移動底圖（防掌誤觸）'
+          : '已關閉手筆分離：請使用「鎖定底圖」切換手繪與移動',
+        'ok'
+      );
     }
 
     function toggleSketchLock() {
@@ -6815,27 +7292,48 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        canvas.setPointerCapture(e.pointerId);
+        const isPen = e.pointerType === 'pen';
+        const isTouch = e.pointerType === 'touch';
+        const splitOn = appState.sketch.pencilSplit !== false;
+        if (isTouch && splitOn) {
+          if (sketchActivePenId !== null || (Date.now() - sketchLastPenLiftAt) < 250 || (e.width || 0) > 42 || (e.height || 0) > 42) {
+            return;
+          }
+        }
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
         const cam = ctxInfo.cam;
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
         const wp = screenToWorld(x, y, cam);
+        if (isPen) {
+          sketchActivePenId = e.pointerId;
+          if (sketchDragMode === 'pan' || sketchDragMode === 'pinch') {
+            sketchDragMode = '';
+            sketchPinchAnchorWorld = null;
+          }
+        }
         activePointers.set(e.pointerId, { x: x, y: y });
 
-        if (!appState.sketch.locked) {
-          if (activePointers.size === 2) {
-            const pts = Array.from(activePointers.values());
-            const midX = (pts[0].x + pts[1].x) / 2;
-            const midY = (pts[0].y + pts[1].y) / 2;
-            sketchPinchStartDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-            sketchPinchStartAngle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        const shouldNav = !appState.sketch.locked && !(isPen && splitOn);
+        if (shouldNav) {
+          sketchNavPointerIds.add(e.pointerId);
+          const navPts = [];
+          sketchNavPointerIds.forEach(function (pid) {
+            const p = activePointers.get(pid);
+            if (p) navPts.push(p);
+          });
+          if (navPts.length === 2) {
+            const midX = (navPts[0].x + navPts[1].x) / 2;
+            const midY = (navPts[0].y + navPts[1].y) / 2;
+            sketchPinchStartDist = Math.hypot(navPts[1].x - navPts[0].x, navPts[1].y - navPts[0].y);
+            sketchPinchStartAngle = Math.atan2(navPts[1].y - navPts[0].y, navPts[1].x - navPts[0].x);
             sketchPinchStartZoom = appState.sketch.zoom;
             sketchPinchStartRot = typeof appState.sketch.rotation === 'number' ? appState.sketch.rotation : 0;
             sketchPinchAnchorWorld = screenToWorld(midX, midY, cam);
             sketchDragMode = 'pinch';
-          } else if (activePointers.size === 1) {
+          } else if (navPts.length === 1) {
             sketchDragMode = 'pan';
             sketchDragStart = { x: x, y: y, moved: false };
             sketchPanStartLatLon = { lat: appState.sketch.lat, lon: appState.sketch.lon };
@@ -7049,6 +7547,7 @@
 
       canvas.addEventListener('pointermove', function (e) {
         if (!activePointers.has(e.pointerId)) return;
+        if (e.pointerType === 'touch' && sketchActivePenId !== null && appState.sketch.pencilSplit !== false) return;
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
         const cam = ctxInfo.cam;
@@ -7057,11 +7556,15 @@
         const wp = screenToWorld(x, y, cam);
         activePointers.set(e.pointerId, { x: x, y: y });
 
-        if (!appState.sketch.locked) {
-          if (sketchDragMode === 'pinch' && activePointers.size === 2 && sketchPinchAnchorWorld) {
-            const pts = Array.from(activePointers.values());
-            const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-            const angle = Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x);
+        if (sketchNavPointerIds.has(e.pointerId)) {
+          const navPts = [];
+          sketchNavPointerIds.forEach(function (pid) {
+            const p = activePointers.get(pid);
+            if (p) navPts.push(p);
+          });
+          if (sketchDragMode === 'pinch' && navPts.length === 2 && sketchPinchAnchorWorld) {
+            const dist = Math.hypot(navPts[1].x - navPts[0].x, navPts[1].y - navPts[0].y);
+            const angle = Math.atan2(navPts[1].y - navPts[0].y, navPts[1].x - navPts[0].x);
             if (sketchPinchStartDist > 10) {
               const zDelta = Math.log2(dist / sketchPinchStartDist);
               const newZoom = Math.min(20.5, Math.max(16, sketchPinchStartZoom + zDelta));
@@ -7070,8 +7573,8 @@
               while (dAngleDeg < -180) dAngleDeg += 360;
               const newRot = (((sketchPinchStartRot + dAngleDeg) % 360) + 360) % 360;
 
-              const midX = (pts[0].x + pts[1].x) / 2;
-              const midY = (pts[0].y + pts[1].y) / 2;
+              const midX = (navPts[0].x + navPts[1].x) / 2;
+              const midY = (navPts[0].y + navPts[1].y) / 2;
               const dx = midX - rect.width / 2;
               const dy = midY - rect.height / 2;
               const newScale = 256 * Math.pow(2, newZoom);
@@ -7200,12 +7703,19 @@
       });
 
       function endPointer(e) {
+        const isCancel = e.type === 'pointercancel';
+        if (e.pointerId === sketchActivePenId) {
+          sketchActivePenId = null;
+          sketchLastPenLiftAt = Date.now();
+        }
+        const wasNav = sketchNavPointerIds.has(e.pointerId);
+        sketchNavPointerIds.delete(e.pointerId);
         activePointers.delete(e.pointerId);
         const ctxInfo = getPointerCamera();
         const rect = ctxInfo.rect;
         const cam = ctxInfo.cam;
-        if (!appState.sketch.locked) {
-          if (sketchDragMode === 'pan' && sketchDragStart && !sketchDragStart.moved) {
+        if (wasNav) {
+          if (!isCancel && sketchDragMode === 'pan' && sketchDragStart && !sketchDragStart.moved) {
             const nx = rect.width - 42;
             const ny = 42;
             if (Math.hypot(sketchDragStart.x - nx, sketchDragStart.y - ny) <= 30) {
@@ -7216,13 +7726,23 @@
               else closeSelectedHydrant();
             }
           }
-          if (activePointers.size === 0 && sketchDragMode) {
+          if (sketchNavPointerIds.size === 0 && (sketchDragMode === 'pan' || sketchDragMode === 'pinch')) {
             sketchDragMode = '';
             sketchPinchAnchorWorld = null;
             updateNearbyHydrantsStrip();
             updateHydrantDetailBar();
             persistState({ skipPush: true });
           }
+          return;
+        }
+        if (isCancel) {
+          if (sketchDragMode === 'pen') sketchCurrentStroke = null;
+          if (sketchDragMode === 'hose-drag' || sketchDragMode === 'shape') {
+            sketchPreviewShape = null;
+            sketchShapeDragAnchor = null;
+          }
+          sketchDragMode = '';
+          renderSketchCanvas();
           return;
         }
         if (sketchDragMode === 'pen' && sketchCurrentStroke) {
@@ -9504,6 +10024,46 @@
 
       const sketchImgUrl = getCurrentSketchImageForExport();
 
+      const reconPhotosForPrint = [];
+      const seenPrintPhotoKeys = new Set();
+      (appState.recon.history || []).forEach(function (rd) {
+        for (let i = 1; i <= 4; i++) {
+          const sd = rd && rd.sides && rd.sides[i];
+          if (sd && Array.isArray(sd.photos)) {
+            sd.photos.forEach(function (p) {
+              if (p && p.key && reconPhotoCache[p.key] && !seenPrintPhotoKeys.has(p.key)) {
+                seenPrintPhotoKeys.add(p.key);
+                reconPhotosForPrint.push({ src: reconPhotoCache[p.key], side: p.side || i, round: p.round || rd.round, time: p.time || '' });
+              }
+            });
+          }
+        }
+      });
+      for (let i = 1; i <= 4; i++) {
+        const sd = appState.recon.sides && appState.recon.sides[i];
+        if (sd && Array.isArray(sd.photos)) {
+          sd.photos.forEach(function (p) {
+            if (p && p.key && reconPhotoCache[p.key] && !seenPrintPhotoKeys.has(p.key)) {
+              seenPrintPhotoKeys.add(p.key);
+              reconPhotosForPrint.push({ src: reconPhotoCache[p.key], side: p.side || i, round: p.round || appState.recon.round, time: p.time || '' });
+            }
+          });
+        }
+      }
+      const reconPhotosHtml = reconPhotosForPrint.length > 0 ? `
+        <div style="font-weight:700; margin:12px 0 4px;">360° RECON 現場存證照片</div>
+        <div class="print-photo-grid">
+          ${reconPhotosForPrint.map(function (p) {
+            return `
+              <div class="print-photo-item">
+                <img src="${p.src}" alt="第${escapeHtml(p.side)}面現場存證照片">
+                <div class="print-photo-caption">第 ${escapeHtml(p.side)} 面 (${escapeHtml(RECON_SIDE_LABELS[p.side] || '')}) ｜ 第 ${escapeHtml(p.round)} 次環視 ｜ ${escapeHtml(p.time)}</div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
       container.innerHTML = `
         <h3>臺中市政府消防局火場事故安全官簡報表(Briefing List)</h3>
         <div class="paper-meta">
@@ -9595,6 +10155,7 @@
             : `<div style="height:460px; display:grid; place-items:center; color:#888888; border:1px dashed #cccccc; margin-top:8px;">（手繪平面圖預留繪製區 — 可至「2. 現場手繪圖」進行標註）</div>`
           }
         </div>
+        ${reconPhotosHtml}
 
         <div class="page-break"></div>
 
@@ -10020,6 +10581,41 @@
         await saveMediaImage(`archive_sketch_${archId}`, sketchPng);
       }
 
+      const caseCopy = buildCaseDataCopy(appState);
+      if (caseCopy.recon) {
+        for (let i = 1; i <= 4; i++) {
+          const sd = caseCopy.recon.sides && caseCopy.recon.sides[i];
+          if (sd && Array.isArray(sd.photos)) {
+            for (let k = 0; k < sd.photos.length; k++) {
+              const p = sd.photos[k];
+              const dataUrl = reconPhotoCache[p.key] || (p.key ? await loadMediaImage(p.key) : '');
+              if (dataUrl) {
+                const newKey = `archive_rphoto_${archId}_${p.id}`;
+                await saveMediaImage(newKey, dataUrl);
+                p.key = newKey;
+              }
+            }
+          }
+        }
+        const hist = caseCopy.recon.history || [];
+        for (let h = 0; h < hist.length; h++) {
+          for (let i = 1; i <= 4; i++) {
+            const sd = hist[h] && hist[h].sides && hist[h].sides[i];
+            if (sd && Array.isArray(sd.photos)) {
+              for (let k = 0; k < sd.photos.length; k++) {
+                const p = sd.photos[k];
+                const dataUrl = reconPhotoCache[p.key] || (p.key ? await loadMediaImage(p.key) : '');
+                if (dataUrl) {
+                  const newKey = `archive_rphoto_${archId}_${p.id}`;
+                  await saveMediaImage(newKey, dataUrl);
+                  p.key = newKey;
+                }
+              }
+            }
+          }
+        }
+      }
+
       const snapshot = {
         id: archId,
         archivedAt: `${new Date().toLocaleDateString('zh-TW')} ${nowHHMM()}`,
@@ -10031,7 +10627,7 @@
         hasSketch: Boolean(sketchPng),
         spreadsheetUrl: '',
         cloudSheetPending: Boolean(appState.webhookUrl),
-        data: buildCaseDataCopy(appState)
+        data: caseCopy
       };
 
       const prevArchives = appState.archives || [];
@@ -10053,6 +10649,7 @@
       resetMedicDraft();
 
       currentSketchDataUrl = '';
+      reconPhotoCache = {};
       invalidateFrozenBasemap();
       sketchUndoStack = [];
       sketchRedoStack = [];
@@ -10127,6 +10724,23 @@
         saveMediaImage(`sketch_${oldCaseId}`, '');
         saveMediaImage(`basemap_${oldCaseId}`, '');
       }
+      if (appState.recon) {
+        for (let i = 1; i <= 4; i++) {
+          const sd = appState.recon.sides && appState.recon.sides[i];
+          if (sd && Array.isArray(sd.photos)) {
+            sd.photos.forEach(function (p) { if (p && p.key && p.key.indexOf('recon_photo_') === 0) saveMediaImage(p.key, ''); });
+          }
+        }
+        (appState.recon.history || []).forEach(function (h) {
+          for (let i = 1; i <= 4; i++) {
+            const sd = h && h.sides && h.sides[i];
+            if (sd && Array.isArray(sd.photos)) {
+              sd.photos.forEach(function (p) { if (p && p.key && p.key.indexOf('recon_photo_') === 0) saveMediaImage(p.key, ''); });
+            }
+          }
+        });
+      }
+      reconPhotoCache = {};
 
       appState = createEmptyState();
       appState.archives = prevArchives;
@@ -10213,6 +10827,8 @@
       if (restoredImg) {
         await saveMediaImage(`sketch_${appState.caseId}`, restoredImg);
       }
+      reconPhotoCache = {};
+      await hydrateReconPhotosForState(appState);
       invalidateFrozenBasemap();
       sketchUndoStack = [];
       sketchRedoStack = [];
@@ -10430,10 +11046,18 @@
           if (e.target === modal) closeTimeWheel();
         });
       }
+      const photoModal = document.getElementById('photo-lightbox-modal');
+      if (photoModal) {
+        photoModal.addEventListener('click', function (e) {
+          if (e.target === photoModal) closePhotoLightbox();
+        });
+      }
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') {
           const m = document.getElementById('time-wheel-modal');
           if (m && m.classList.contains('open')) closeTimeWheel();
+          const pm = document.getElementById('photo-lightbox-modal');
+          if (pm && pm.classList.contains('open')) closePhotoLightbox();
         }
       });
     }
@@ -10445,6 +11069,7 @@
     }
 
     async function initApp() {
+      initUiTheme();
       initUiFontScale();
       registerPwaServiceWorker();
       bindGlobalListeners();
@@ -10474,6 +11099,7 @@
 
       appState = deepMergeState(createEmptyState(), loaded);
       currentSketchDataUrl = await loadMediaImage(`sketch_${appState.caseId}`);
+      await hydrateReconPhotosForState(appState);
       const baseDataUrl = await loadMediaImage(`basemap_${appState.caseId}`);
       if (baseDataUrl) {
         const img = new Image();
